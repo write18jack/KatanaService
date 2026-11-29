@@ -1,7 +1,7 @@
 # 計画：認可の3件の修正
 
 作成日: 2026-11-27
-作業ブランチ: 本ファイルは `chore/phase4-test-db-integration`（PR #10）で commit した（ユーザーの指示）。実装のブランチは未定（PR #10 のマージ後に、`develop` から作る想定）
+作業ブランチ: 本ファイルは `chore/phase4-test-db-integration`（PR #10）で commit した（ユーザーの指示）。実装のブランチは `fix/authorization`（2026-11-28 から。`origin` に push 済み。PR は未作成）
 
 ## 状態
 
@@ -9,7 +9,7 @@
 |---|---|
 | Phase 1：読み取り専用の調査 | **実施済み**（2026-11-27。結果は本ファイルの1章） |
 | Phase 2：方針の決定 | **決定**（2026-11-27。ユーザーが「おすすめの案」を選び、自己登録の止め方は案 C-1（登録を閉じる）に決めた。2章）。2章の「まだ決めていないこと」の2つは、今回の実装には影響しない |
-| Phase 3：実装 | **実施中**（ブランチ `fix/authorization`）。Step 3-1（自己登録の role を `STORE` に。`3dffaf7`）は完了。Step 3-2（自己登録を止める。案 C-1）は完了（`646c393`）：`registerUser` は作成の処理を消し、引数を読まずにエラーを返すだけにした（ユーザーの判断で、作成の処理を残す案ではなく消す案にした。Step 3-1 の内容は `3dffaf7` に残る）。`/register` は案内だけの画面にし、トップページとログイン画面の登録へのリンクを消した。`proxy.ts` の `publicRoutes` の `/register` と、`messages/*.json` の `noAccount`・`registerHere` は残した。確認：`register.test.ts`・`dbConnectionPaths.test.ts` の2ファイル（155件成功）、型検査、ESLint。ブラウザでの表示は未確認。Step 3-3（ADMIN の判定）は実装済み・未commit：ユーザーの判断で「関数とテストを用意する」案にした。`lib/auth/context.ts` に `getAdminContext()` を加えた（`getAuthContext()` の結果を受け、DB の role が `ADMIN` でなければ `NOT_ADMIN` で拒否する結果型を返す。ページは redirect、Server Action はエラーを返すなど、呼ぶ側で使い分けられるようにするため、名前は計画の例の `requireAdminContext` ではなく `getAdminContext` にした）。テストは既存の `lib/auth/context.test.ts` に7件を追加（JWT が ADMIN でも DB が STORE なら拒否、など）。`proxy.ts` に「認可の根拠ではない」コメントを加えた。ADMIN も、所属店舗が有効でなければ拒否される（`getAuthContext()` の条件を通るため）。`CLAUDE.md` の Market Data Privacy の節に「管理者の機能は `getAdminContext()` で認可し、JWT の role を使わない」規則を追記した（ユーザーの承認による）。確認：`context.test.ts`・`proxy.test.ts`・`dbConnectionPaths.test.ts`（195件成功）、型検査、ESLint。Step 3-4 は未着手 |
+| Phase 3：実装 | **完了**（2026-11-29。ブランチ `fix/authorization`）。Step 3-1（自己登録の role を `STORE` に。`3dffaf7`）は完了。Step 3-2（自己登録を止める。案 C-1）は完了（`646c393`）：`registerUser` は作成の処理を消し、引数を読まずにエラーを返すだけにした（ユーザーの判断で、作成の処理を残す案ではなく消す案にした。Step 3-1 の内容は `3dffaf7` に残る）。`/register` は案内だけの画面にし、トップページとログイン画面の登録へのリンクを消した。`proxy.ts` の `publicRoutes` の `/register` と、`messages/*.json` の `noAccount`・`registerHere` は残した。確認：`register.test.ts`・`dbConnectionPaths.test.ts` の2ファイル（155件成功）、型検査、ESLint。ブラウザでの表示は未確認。Step 3-3（ADMIN の判定）は完了（`55008a3`）：ユーザーの判断で「関数とテストを用意する」案にした。`lib/auth/context.ts` に `getAdminContext()` を加えた（`getAuthContext()` の結果を受け、DB の role が `ADMIN` でなければ `NOT_ADMIN` で拒否する結果型を返す。ページは redirect、Server Action はエラーを返すなど、呼ぶ側で使い分けられるようにするため、名前は計画の例の `requireAdminContext` ではなく `getAdminContext` にした）。テストは既存の `lib/auth/context.test.ts` に7件を追加（JWT が ADMIN でも DB が STORE なら拒否、など）。`proxy.ts` に「認可の根拠ではない」コメントを加えた。ADMIN も、所属店舗が有効でなければ拒否される（`getAuthContext()` の条件を通るため）。`CLAUDE.md` の Market Data Privacy の節に「管理者の機能は `getAdminContext()` で認可し、JWT の role を使わない」規則を追記した（ユーザーの承認による）。確認：`context.test.ts`・`proxy.test.ts`・`dbConnectionPaths.test.ts`（195件成功）、型検査、ESLint。Step 3-4（文書の更新）は完了：`docs/E2E-F01-RUNBOOK.md` の10章と `docs/PLAN-test-db-isolation.md` の「F-01 の範囲外で、残っていること」に対応の結果を追記し、本ファイルと `docs/AUTHORIZATION-FIXES-STEP3.md` の状態を更新した |
 | Phase 4：検証 | 未着手 |
 
 本ファイルでは、確認できた事実だけを「確認済み」と書く。実行して確かめていない事項は「未検証」と書く。
@@ -130,7 +130,9 @@ F-01（停止した店舗・削除したユーザーの扱い）の E2E を進�
 
 ## 次のセッションで最初に行うこと
 
-1. `CLAUDE.md` と本ファイルを読む。
-2. PR #10 がマージされたかを確かめ、作業ブランチを決める（承認が必要）。
-3. 自己登録の止め方は案 C-1 に決まっている（2章）。Step 3-3 を「関数とテストを用意する」か「規則の明記だけ」にするかを、ユーザーに確かめる。
-4. Step 3-1 から1つずつ、承認を得て進める。
+（2026-11-29 更新。Phase 3 は完了）
+
+1. `CLAUDE.md`・本ファイル・`docs/AUTHORIZATION-FIXES-STEP3.md` を読む。
+2. ブランチ `fix/authorization` の HEAD と、未commit の変更がないことを確かめる。
+3. Phase 4（4章）を、承認を得て1つずつ進める：`npm test` の全体（1回）、`npm run build`（1回）、必要ならブラウザでの確認（方法と、開発用DB を起動するかを先に決める）。
+4. PR を作る（ユーザーが後で作ると言っている。向き先は `develop`）。

@@ -38,28 +38,26 @@ flowchart LR
 - ③ は、今は `/dashboard/admin` の画面がないので実害はありません。管理者の機能を作るときの穴にならないよう、3-3 で先に備えます。
 - Prisma のスキーマは変えません（承認の流れ・管理者の機能は、この工程の範囲外です）。
 
-### 1-2. 進み具合（2026-11-28 時点）
+### 1-2. 進み具合（2026-11-29 時点。Phase 3 は完了）
 
 ```mermaid
 flowchart LR
     A["3-1<br/>role を STORE に<br/>✅ 完了<br/>3dffaf7"] --> B["3-2<br/>自己登録を止める<br/>✅ 完了<br/>646c393"]
-    B --> C["3-3<br/>ADMIN の判定<br/>🔧 実装済み・未commit"]
-    C --> D["3-4<br/>文書の更新<br/>未着手"]
+    B --> C["3-3<br/>ADMIN の判定<br/>✅ 完了<br/>55008a3"]
+    C --> D["3-4<br/>文書の更新<br/>✅ 完了"]
 
     classDef done fill:#1f2937,color:#fff,stroke:#1f2937
     classDef wait fill:#fff,color:#111,stroke:#c2410c,stroke-width:2px
     classDef todo fill:#f3f4f6,color:#555,stroke:#d1d5db
-    class A,B done
-    class C wait
-    class D todo
+    class A,B,C,D done
 ```
 
 | Step | 状態 | commit | 確認したこと |
 |---|---|---|---|
 | 3-1 | 完了 | `3dffaf7` | `register.test.ts`（モック）で role が `STORE` になること |
 | 3-2 | 完了 | `646c393` | `register.test.ts`・`dbConnectionPaths.test.ts`（155件成功）、型検査、ESLint。**ブラウザでの表示は未確認** |
-| 3-3 | 実装済み・未commit | — | `context.test.ts`・`proxy.test.ts`・`dbConnectionPaths.test.ts`（195件成功）、型検査、ESLint |
-| 3-4 | 未着手 | — | — |
+| 3-3 | 完了 | `55008a3` | `context.test.ts`・`proxy.test.ts`・`dbConnectionPaths.test.ts`（195件成功）、型検査、ESLint |
+| 3-4 | 完了 | （この記録の commit） | 文書だけの変更 |
 
 どの Step も、承認を得てから1つずつ進めます。テストは、名前を指定した、DB・Docker・子プロセスを使わないファイルだけを実行します。
 
@@ -202,7 +200,7 @@ flowchart TB
 
 ---
 
-## 4. Step 3-3：ADMIN の判定をサーバー側に用意する（実装済み・未commit）
+## 4. Step 3-3：ADMIN の判定をサーバー側に用意する（完了）
 
 ### 4-1. 問題：JWT の role は古くなる
 
@@ -304,9 +302,9 @@ flowchart LR
 
 ---
 
-## 5. Step 3-4：文書の更新（未着手）
+## 5. Step 3-4：文書の更新（完了）
 
-| 文書 | 書くこと |
+| 文書 | 書いたこと |
 |---|---|
 | `docs/PLAN-authorization-fixes.md` | 各 Step の結果と状態の表 |
 | `docs/E2E-F01-RUNBOOK.md` の10章 | 「範囲外として残した3件」の対応の結果 |
