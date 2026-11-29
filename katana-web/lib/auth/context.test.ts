@@ -13,7 +13,7 @@ vi.mock("@/lib/prisma", () => ({
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { SESSION_A, SHOP_A, SHOP_B, USER_A } from "@/lib/testing/tenantFixtures";
-import { getAuthContext, hasRole, type AuthContext } from "./context";
+import { getAdminContext, getAuthContext, hasRole, type AuthContext } from "./context";
 
 type AuthMock = (...args: never[]) => Promise<unknown>;
 const mockedAuth = auth as unknown as ReturnType<typeof vi.fn<AuthMock>>;
@@ -238,5 +238,58 @@ describe("hasRole", () => {
   it("15: ロールが一致しなければ false（ADMINがSTOREを包含するような階層は定義しない）", () => {
     expect(hasRole(context, "ADMIN")).toBe(false);
     expect(hasRole({ ...context, role: "ADMIN" }, "STORE")).toBe(false);
+  });
+});
+
+describe("getAdminContext: DB の最新の role で ADMIN を判定する", () => {
+  it("DB の role が ADMIN なら、DB 由来の context を返す", async () => {
+    mockedAuth.mockResolvedValue(SESSION_A);
+
+    await expect(getAdminContext()).resolves.toEqual({
+      ok: true,
+      context: { userId: USER_A.id, shopId: SHOP_A.id, role: "ADMIN" },
+    });
+  });
+
+  it("JWT の role=ADMIN でも、DB で STORE に変わっていれば NOT_ADMIN（E2E-05 と同じ状況）", async () => {
+    users = [dbUser({ role: "STORE" })];
+    mockedAuth.mockResolvedValue(staleSession(SHOP_A.id, "ADMIN"));
+
+    await expect(getAdminContext()).resolves.toEqual({ ok: false, reason: "NOT_ADMIN" });
+  });
+
+  it("JWT の role=STORE でも、DB で ADMIN に変わっていれば許可する", async () => {
+    users = [dbUser({ role: "ADMIN" })];
+    mockedAuth.mockResolvedValue(staleSession(SHOP_A.id, "STORE"));
+
+    await expect(getAdminContext()).resolves.toMatchObject({ ok: true, context: { role: "ADMIN" } });
+  });
+
+  it("未ログインは UNAUTHENTICATED で、DB に問い合わせない", async () => {
+    mockedAuth.mockResolvedValue(null);
+
+    await expect(getAdminContext()).resolves.toEqual({ ok: false, reason: "UNAUTHENTICATED" });
+    expect(mockedFindUnique).not.toHaveBeenCalled();
+  });
+
+  it("DB にユーザーがいなければ USER_NOT_FOUND（JWT が ADMIN でも）", async () => {
+    users = [];
+    mockedAuth.mockResolvedValue(staleSession(SHOP_A.id, "ADMIN"));
+
+    await expect(getAdminContext()).resolves.toEqual({ ok: false, reason: "USER_NOT_FOUND" });
+  });
+
+  it("DB の role が ADMIN でも、店舗が無効なら SHOP_INACTIVE", async () => {
+    shops[SHOP_A.id] = { isActive: false };
+    mockedAuth.mockResolvedValue(SESSION_A);
+
+    await expect(getAdminContext()).resolves.toEqual({ ok: false, reason: "SHOP_INACTIVE" });
+  });
+
+  it("DB 取得で例外が起きたら伝播させ、許可しない", async () => {
+    mockedAuth.mockResolvedValue(staleSession(SHOP_A.id, "ADMIN"));
+    mockedFindUnique.mockRejectedValueOnce(new Error("connection refused"));
+
+    await expect(getAdminContext()).rejects.toThrow("connection refused");
   });
 });

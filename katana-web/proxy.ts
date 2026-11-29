@@ -46,7 +46,10 @@ export default auth((req) => {
     return NextResponse.redirect(new URL(`/${locale}/dashboard`, req.url));
   }
 
-  // 管理者専用
+  // 管理者専用の画面への振り分け。
+  // role は JWT（ログイン時点）の値で古い可能性があるため、これは使いやすさのための振り分けで、認可の根拠ではない。
+  // 管理者の機能のページ・Server Action では、必ずサーバー側で getAdminContext()（lib/auth/context.ts）を使い、
+  // DB の最新の role で判定する。
   if (
     pathnameWithoutLocale.startsWith("/dashboard/admin") &&
     role !== UserRole.ADMIN
