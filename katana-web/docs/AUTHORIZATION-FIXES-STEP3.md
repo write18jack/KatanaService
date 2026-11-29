@@ -57,7 +57,7 @@ flowchart LR
 | 3-1 | 完了 | `3dffaf7` | `register.test.ts`（モック）で role が `STORE` になること |
 | 3-2 | 完了 | `646c393` | `register.test.ts`・`dbConnectionPaths.test.ts`（155件成功）、型検査、ESLint。**ブラウザでの表示は未確認** |
 | 3-3 | 完了 | `55008a3` | `context.test.ts`・`proxy.test.ts`・`dbConnectionPaths.test.ts`（195件成功）、型検査、ESLint |
-| 3-4 | 完了 | （この記録の commit） | 文書だけの変更 |
+| 3-4 | 完了 | `2444c80` | 文書だけの変更 |
 
 どの Step も、承認を得てから1つずつ進めます。テストは、名前を指定した、DB・Docker・子プロセスを使わないファイルだけを実行します。
 
@@ -313,18 +313,29 @@ flowchart LR
 
 ---
 
-## 6. Phase 3 のあと（Phase 4：検証）
+## 6. Phase 3 のあと（Phase 4：検証。完了）
 
 ```mermaid
 flowchart LR
     S["Phase 3 の完了"] --> T1["変えたテストファイルを<br/>名前を指定して実行"]
     T1 --> T2["npm test（全体）<br/>承認を得て1回"]
     T2 --> T3["npm run build<br/>承認を得て1回"]
-    T3 --> T4["ブラウザでの確認<br/>（必要なら方法を決めてから）"]
+    T3 --> T4["ブラウザでの確認<br/>⏭ 行わない（未確認）"]
     T4 --> PR["PR を作る<br/>（向き先は develop）"]
+    class T1,T2,T3 done
+    class T4 skip
+    classDef done fill:#1f2937,color:#fff,stroke:#1f2937
+    classDef skip fill:#f3f4f6,color:#555,stroke:#d1d5db
 ```
 
-- ブラウザでの確認（`/register` の案内、トップとログイン画面にリンクがないこと）は、開発用DB を起動するかどうかも含めて、承認を得て決めます。
+**Phase 4 は完了しました（2026-11-29。HEAD `2444c80`）。**
+
+| 検証 | 結果 |
+|---|---|
+| 変えたテストファイル（名前を指定） | 各 Step で実行し、すべて成功 |
+| `npm test`（全体・1回） | 46 ファイル・2,309 件が成功。統合テストは除外、DB には接続していない |
+| `npm run build`（1回） | 成功。`/[locale]/register` を含む全ルートをビルド |
+| ブラウザでの確認 | **行っていない（未確認）。** 開発用DB と開発サーバーの起動が要るため、ユーザーの判断で省いた。画面の変更は小さく、build でコンパイルまでは確かめている |
 
 ## 7. 範囲外（この工程では作らない）
 
