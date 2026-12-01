@@ -127,6 +127,7 @@ F-01（停止した店舗・削除したユーザーの扱い）の E2E を進�
 - 最初の ADMIN の作り方。
 - ログインの失敗の理由の表示を分けること。
 - ヘッダーのログアウトが、言語の付かない `/login` へ移る件（`actions/auth/logout.ts`。別の小さい修正として扱う）。
+  - （2026-11-29 追記）対応した（ブランチ `fix/authorization`）。`logout(locale)` は今の言語のログイン画面（`/${locale}/login`）へ移り、対応外の値は `ja` にする（`logoutFromSuspended` と同じやり方）。`LogoutButton` は `useLocale()` の値を渡す。テストは `actions/auth/logout.test.ts`（新規）。確認は名前を指定したテスト・型検査・ESLint だけで、ブラウザでは確かめていない。
 
 ## 次のセッションで最初に行うこと
 
