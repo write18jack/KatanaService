@@ -120,6 +120,11 @@ Do not expose another shop's private management information unless explicitly re
 
 Authorization must be enforced server-side.
 
+Administrator-only features (pages and Server Actions) must authorize with
+`getAdminContext()` in `lib/auth/context.ts`, which checks the latest role in
+the database. Do not use the role in the JWT/session for authorization; the
+`/dashboard/admin` redirect in `proxy.ts` is only for navigation.
+
 ## Planned Domain Model
 
 The production domain is expected to include concepts such as:

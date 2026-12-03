@@ -60,3 +60,23 @@ export const getAuthContext = cache(resolveAuthContext);
 export function hasRole(context: AuthContext, role: UserRole): boolean {
   return context.role === role;
 }
+
+/** reason はサーバー内部の判定用。利用者への表示文言にそのまま使わない */
+export type AdminAuthResult =
+  | { ok: true; context: AuthContext }
+  | { ok: false; reason: Extract<AuthResult, { ok: false }>["reason"] | "NOT_ADMIN" };
+
+/**
+ * 運営者（ADMIN）だけに許す処理の認可。管理者の機能（ページ・Server Action）では必ずこれを使う。
+ * role は DB の最新の値で判定する（getAuthContext と同じ照合を通る）。JWT の role は使わない。
+ * proxy.ts の /dashboard/admin の振り分けは JWT の値で行う使いやすさのためのもので、認可の根拠にしない。
+ * DB 障害などの例外は捕捉せずに伝播させる（古い JWT の値で許可しない）。
+ */
+export async function getAdminContext(): Promise<AdminAuthResult> {
+  const result = await getAuthContext();
+  if (!result.ok) return result;
+  if (!hasRole(result.context, "ADMIN")) {
+    return { ok: false, reason: "NOT_ADMIN" };
+  }
+  return result;
+}

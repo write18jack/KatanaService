@@ -138,4 +138,6 @@
 ## 10. 範囲外と既知の事項
 
 - ダッシュボードのヘッダーのログアウト（`actions/auth/logout.ts`）は、言語の付かない `/login` へ移す。E2E-06 の対象（停止画面からのログアウト）ではないので、今回は確かめない（Step 4-13 で記録した気づき）。
+  - （2026-11-29 追記）対応した（ブランチ `fix/authorization`）。`logout(locale)` は今の言語のログイン画面（`/${locale}/login`）へ移り、対応外の値は `ja` にする（`logoutFromSuspended` と同じやり方）。`LogoutButton` は `useLocale()` の値を渡す。テストは `actions/auth/logout.test.ts`（新規）。確認は名前を指定したテスト・型検査・ESLint だけで、ブラウザでは確かめていない。
 - 認可の3件（自己登録で ADMIN ができる、承認されていない店舗が市場データを見られる、`proxy.ts` が JWT の role で判定する）は、F-01 の範囲外で、本番公開の前に別の工程で扱う。
+  - （2026-11-29 追記・`docs/PLAN-authorization-fixes.md` の Phase 3）3件の対応を、ブランチ `fix/authorization` で実装した。(1) 自己登録で ADMIN ができる → 自己登録の role を `STORE` にし（`3dffaf7`）、さらに自己登録そのものを止めた（`646c393`。`registerUser` は何も作らずにエラーを返す）。(2) 承認されていない店舗が市場データを見られる → 自己登録を止めたので、新しく生まれなくなった（`646c393`）。承認の流れは作っていない。過去に自己登録で作られた店舗・ADMIN が開発用DB にあるかは、確かめていない。(3) `proxy.ts` が JWT の role で判定する → DB の最新の role で判定する `getAdminContext()` を用意し、`proxy.ts` の判定は振り分けだけと明記した（`55008a3`）。今は ADMIN だけの画面がなく、`getAdminContext()` を使う場所もない。確認は名前を指定した単体テスト・型検査・ESLint だけで、`npm test` の全体・build・ブラウザでの確認は、同ファイルの Phase 4 で行う。
