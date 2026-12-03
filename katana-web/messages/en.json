@@ -82,5 +82,10 @@
     "notFound": "Page Not Found",
     "serverError": "An Internal Server Error Occurred",
     "goBack": "Go Back"
+  },
+
+  "Admin": {
+    "title": "Administration",
+    "description": "Manage shops and users."
   }
 }

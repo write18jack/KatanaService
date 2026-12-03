@@ -82,5 +82,10 @@
     "notFound": "ページが見つかりません",
     "serverError": "サーバーエラーが発生しました",
     "goBack": "戻る"
+  },
+
+  "Admin": {
+    "title": "管理",
+    "description": "店舗とユーザーを管理します。"
   }
 }

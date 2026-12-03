@@ -9,7 +9,7 @@
 |---|---|
 | Phase 1：読み取り専用の調査 | **実施済み**（2026-12-03。結果は1章。コードを読んだだけで、DB・Docker・開発サーバーは使っていない） |
 | Phase 2：方針の決定 | **決定**（2026-12-03。ユーザーが D0〜D6 をすべて「おすすめ」に決めた。D3 の店舗の有効・無効の切り替えは、おすすめの最小の範囲に入れていないので、後に回す） |
-| Phase 3：実装 | **進行中**。Step 3-1（最初の ADMIN の作り方）は実装した（2026-12-03。3章の「Step 3-1 の記録」）。seed はまだ実行していない |
+| Phase 3：実装 | **進行中**。Step 3-1（最初の ADMIN の作り方）は実装した（2026-12-03。`ffbaf05`。3章の「Step 3-1 の記録」）。seed はまだ実行していない。Step 3-2（管理者の画面の土台）は実装した（2026-12-03。3章の「Step 3-2 の記録」）。PR #12（`develop` 向け）を作った。Step 3-2 以降も PR #12 に足す（ユーザーの決定） |
 | Phase 4：検証 | 未着手（4章は案） |
 
 本ファイルでは、確認できた事実だけを「確認済み」と書く。実行して確かめていない事項は「未検証」と書く。
@@ -125,6 +125,14 @@
 - **`prisma/seed.ts`：** DB を変える前に設定を検証し、マスタの後に最初の ADMIN を作る。ログには、店舗の名前と、作ったかどうかだけを出す（メールとパスワードは出さない）。
 - **テスト：** `prisma/seeds/initialAdmin.test.ts`（新規・15件。Prisma は引数で渡すモック）。`lib/testing/dbConnectionPaths.test.ts` の通常テストのファイル数を、47から48にした。許可リストは変えていない。
 - **確認：** `initialAdmin.test.ts`・`dbConnectionPaths.test.ts`（167件成功）、型検査、ESLint。**seed は実行していない。**
+
+### Step 3-2 の記録（2026-12-03）
+
+- **`app/[locale]/dashboard/_lib/requireAdminPageContext.ts`（新規）：** 管理者の画面のページで、表示の前に呼ぶ。`getAdminContext()` で DB の最新の role を確かめ、ADMIN なら DB 由来のコンテキストを返す。未ログインならログイン画面、ADMIN でなければ `/403`、ユーザーがいない・店舗が無効ならアクセス停止の画面へ移す（今の言語を保つ）。DB 障害などの例外は、そのまま伝える。
+- **`app/[locale]/dashboard/admin/page.tsx`（新規）：** 管理者の画面の入口。見出しと説明だけ。店舗の管理への導線は Step 3-3 で加える。
+- **文言：** `messages/ja.json`・`en.json` に `Admin`（`title`・`description`）を加えた。
+- **テスト：** `requireAdminPageContext.test.ts`（7件）と `admin/page.test.tsx`（2件）。認可の結果（`getAdminContext`）だけをモックする。`dbConnectionPaths.test.ts` の通常テストのファイル数を、48から50にした。
+- **確認：** 上の2ファイルと `dbConnectionPaths.test.ts`（161件成功）、型検査、ESLint。ブラウザでは確かめていない。
 
 ### 最初の ADMIN を作る手順（案。まだ一度も実行していない）
 
