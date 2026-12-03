@@ -1,0 +1,164 @@
+# 計画：店舗・ユーザーの登録（管理者の機能）
+
+作成日: 2026-12-03
+作業ブランチ: `feature/admin-onboarding`（2026-12-03 に `fix/authorization` の `da0952f` から作った。D0）
+
+## 状態
+
+| Phase | 状態 |
+|---|---|
+| Phase 1：読み取り専用の調査 | **実施済み**（2026-12-03。結果は1章。コードを読んだだけで、DB・Docker・開発サーバーは使っていない） |
+| Phase 2：方針の決定 | **決定**（2026-12-03。ユーザーが D0〜D6 をすべて「おすすめ」に決めた。D3 の店舗の有効・無効の切り替えは、おすすめの最小の範囲に入れていないので、後に回す） |
+| Phase 3：実装 | **進行中**。Step 3-1（最初の ADMIN の作り方）は実装した（2026-12-03。3章の「Step 3-1 の記録」）。seed はまだ実行していない |
+| Phase 4：検証 | 未着手（4章は案） |
+
+本ファイルでは、確認できた事実だけを「確認済み」と書く。実行して確かめていない事項は「未検証」と書く。
+
+## 0. 背景
+
+- PR #11（ブランチ `fix/authorization`）で、自己登録を閉じた（`646c393`）。そのため、新しい店舗とユーザーを作る方法が、DB を直接変えることしかない。
+- CLAUDE.md では、管理者（ADMIN）が店舗・ユーザー・マスタ・運用を管理する。管理者の機能は `getAdminContext()` で認可し、JWT の role を使わない。
+- `getAdminContext()` は PR #11 で用意したが、まだどこからも呼ばれていない。
+
+## 1. Phase 1：調査結果（2026-12-03）
+
+### 1-1. モデル（`prisma/schema.prisma`。確認済み）
+
+- **User：** `name`・`email`（一意）・`password`（bcrypt のハッシュ）・`role`（既定は `STORE`）・`shopId`（**必須**）。有効・無効の項目も、削除日時もない。
+- **Shop：** `name`（一意ではない）・`email`・`phone`・`address`（任意）・`isActive`（既定は `true`）・`nextProductSequence`。
+- **User を参照するもの：** `ImportJob.executedById` は必須で、`ON DELETE RESTRICT`（この外部キーは、初期の migration `20260718054301_init` だけが定義し、後の migration は変えていない）。取込を実行したユーザーは、そのままでは物理削除できない。`Product` の作成者・更新者・削除者と `ProductHistory.changedById` は任意。
+- 店舗やユーザーを「誰が作ったか」を記録する項目はない。
+
+### 1-2. 認可とログイン（確認済み）
+
+- `getAuthContext()`（`lib/auth/context.ts`）は、ユーザーがいて、所属店舗が有効なら通す。**ADMIN も店舗に属し、その店舗が有効でなければ拒否される。**
+- `getAdminContext()` は、それに加えて DB の role が `ADMIN` でなければ `NOT_ADMIN` で拒否する。
+- ログイン（`data/user.ts`）は、メール・`bcrypt.compare`・所属店舗が有効なこと、の3つを見る。
+- `proxy.ts` は、JWT の role が ADMIN でなければ `/dashboard/admin` から `/403` へ移す（振り分けだけで、認可の根拠ではない）。
+- ダッシュボードのページは `requireDashboardContext()` を使い、未ログインならログイン画面、ユーザーがいない・店舗が無効ならアクセス停止の画面へ移す。
+
+### 1-3. 画面と、使えるもの（確認済み）
+
+- `app/[locale]/dashboard` には、トップ・商品・取込のページがある。**admin のページはない。**
+- `DashboardHeader` は、タイトルとログアウトだけで、メニューはない。
+- shadcn/ui の部品：`button`・`card`・`dialog`・`alert-dialog`・`form`・`input`・`label`・`select`・`table`・`tabs`・`badge`・`sonner`・`alert`。
+- 文言：ダッシュボードのトップは next-intl の翻訳を使い、商品と取込のページは日本語を直接書いている（書き方が混ざっている）。
+- 閉じる前の `registerUser`（`3dffaf7` の版）に、再利用できる処理がある：zod の `registerSchema`（店舗名・担当者名・メール・8文字以上のパスワード。`actions/validation/auth-schema.ts` に残っている）、メールの重複の確認、`bcrypt.hash(password, 10)`、1つのトランザクションでの Shop と User の作成。
+- Server Action とテストの書き方の見本：`actions/products/markSold.ts`・`markSold.test.ts`（認可の結果と Prisma をモックする）。
+
+### 1-4. 最初の ADMIN（確認済み）
+
+- `prisma/seed.ts` はマスタのデータだけを入れる。ユーザーは作らない。
+- seed は `prisma.config.ts` にも `package.json` にも登録されていない。手で実行するもので（`docs/PLAN-test-db-isolation.md` の P8）、実行の方法はリポジトリに書かれていない。`prisma/seed.ts` は `.env` の `DATABASE_URL` に、ガードなしで接続する（同 R4）。
+- DB の接続を作ってよいファイルは、`lib/prisma.ts` と `prisma/seed.ts` だけ（`lib/testing/dbConnectionPaths.test.ts` の許可リスト）。新しいスクリプトで `PrismaClient` を作ると、この静的テストが失敗する。許可リストを広げるのはガードを緩めることになるので、しない。
+- 開発用DB に、今どの ADMIN がいるかは確かめていない（DB への接続には承認が要る）。
+
+### 1-5. 市場データへの影響（確認済み）
+
+- 市場の集計（`lib/market-analytics/` の `currentMetrics`・`soldMetrics`・`priceTrend`）は、商品と `Shop.isActive` で絞り込む。商品のない店舗は、集計の数字を変えない。
+- 店舗の数を数える集計は、見つからなかった。
+
+## 2. Phase 2：決めてほしいこと（案）
+
+### D0. 作業ブランチ
+
+- **案 A（おすすめ）：** `fix/authorization` から `feature/admin-onboarding` を作る。`getAdminContext()` が PR #11 にしかないため。PR #11 がマージされた後に、`develop` へ向けて PR を作る。
+- 案 B：PR #11 のマージを待ってから、`develop` から作る。
+
+### D1. 最初の ADMIN の作り方
+
+- **案 A（おすすめ）：** `prisma/seed.ts` に、決まった環境変数があるときだけ、運営用の店舗と ADMIN を1人作る処理を加える。ADMIN が1人でもいれば何もしない。パスワードは環境変数から読み、表示しない。許可リストは変えない。実行は `prisma/seed.ts` を手で動かす（開発用DB への書き込みなので、毎回承認が要る）。
+- 案 B：専用のスクリプト（例：`scripts/create-admin.mts`）。`lib/prisma.ts` を使えば許可リストは変えなくてよいが、`node` で直接動かしたときに読み込めるかは未検証。
+- 案 C：手順書に SQL を書き、手で作る。bcrypt のハッシュを手で作る必要があり、間違えやすい。
+
+### D2. ADMIN の所属店舗
+
+`User.shopId` は必須なので、ADMIN もどこかの店舗に属する。
+
+- **案 A（おすすめ）：** 運営用の店舗（例：「KatanaService 運営」）を1つ作り、ADMIN はそこに属する。スキーマは変えない。商品がなければ、市場の集計は変わらない。**注意：** 今のダッシュボードは role を見ないので、運営用の店舗でも商品の登録や取込ができてしまう。当面は運用で避け、必要になったら制限を加える。
+- 案 B：`shopId` を任意にする。migration が要り、`getAuthContext()` とダッシュボード全体に影響するので、今回は勧めない。
+
+### D3. 最初の PR の範囲
+
+- **おすすめ（最小）：**
+  1. 店舗の一覧（`/dashboard/admin/shops`。名前・有効か無効か・ユーザー数・作成日）
+  2. 店舗の作成（店舗名と、任意の連絡先）
+  3. 店舗の詳細（`/dashboard/admin/shops/[shopId]`）に、その店舗のユーザーの一覧と、ユーザーの作成（名前・メール・初期パスワード。role は `STORE` に固定）
+- **含めるかを決めてほしいもの：** 店舗の有効・無効の切り替え。今ある `Shop.isActive` を変えるだけで、スキーマは変わらない。無効にしたときの動き（ログインできない・市場の集計から外れる・アクセス停止の画面）は、F-01 の E2E で確かめてある。
+- **後に回すもの：** ユーザーの削除・無効化（User に無効の項目がなく、取込からの参照もあるので、スキーマの変更が要る）、ユーザーの店舗の移動、role の変更（ADMIN を増やすこと）、パスワードの変更と再設定、メールでの招待、承認の流れ、マスタの管理、操作の記録（誰が作ったか）。
+
+### D4. 初期パスワードの渡し方
+
+- **案 A（おすすめ）：** 管理者が初期パスワードを入力し、本人には別の手段で伝える。今はパスワードを変える機能がないので、本人は変えられない。次の工程で、パスワードの変更を作ることを勧める。
+- 案 B：システムが一時パスワードを作り、作った直後に1回だけ画面に表示する。
+- 案 C：招待のメール。メールを送る仕組みがないので、今回は勧めない。
+
+### D5. 同じ名前の店舗
+
+- **案 A（おすすめ）：** 許す（`Shop.name` に一意の制約を加えない。スキーマを変えない）。一覧で見分けられるよう、作成日とユーザー数を表示する。
+- 案 B：作成の Server Action で、同じ名前があれば拒否する（スキーマは変えないが、同時に作られると防げない）。
+
+### D6. 管理者の画面への入口
+
+- **案 A（おすすめ）：** ダッシュボードのヘッダーに「管理」へのリンクを置き、**DB の role** が ADMIN のときだけ表示する（サーバー側で `getAuthContext()` の結果を渡す）。表示は使いやすさのためで、認可は各ページと Server Action の `getAdminContext()` で行う。
+- 案 B：入口を置かず、URL を直接開く。
+
+## 3. Phase 3：実装（案。D0〜D6 の決定によって変わる）
+
+各 Step は、承認を得てから1つずつ進める。
+
+- **Step 3-1：最初の ADMIN の作り方**（D1・D2）。案 A なら `prisma/seed.ts` に処理を加え、環境変数の名前と、手順を `docs/` に書く。実行（開発用DB への書き込み）は別に承認を得る。
+- **Step 3-2：管理者の画面の土台。** ページ用の確認の関数を作る（`getAdminContext()` を使い、未ログインならログイン画面、ユーザーがいない・店舗が無効ならアクセス停止の画面、ADMIN でなければ `/403`）。`/dashboard/admin` の入口のページ。単体テスト。
+- **Step 3-3：店舗の一覧と作成。** Server Action `createShop` は、最初に `getAdminContext()` で認可する。zod で入力を確かめる。Prisma をモックした単体テスト（ADMIN 以外は拒否されて何も作らない、など）。
+- **Step 3-4：店舗のユーザーの一覧と作成。** Server Action `createShopUser`：`getAdminContext()` で認可、店舗があることの確認、メールの重複の確認、`bcrypt.hash(…, 10)`、role は `STORE` に固定（入力から受け取らない）。単体テスト。
+- **Step 3-5（D3 で含めるとき）：店舗の有効・無効の切り替え。** 自分が属する店舗を無効にできないようにするかを、このときに決める（運営用の店舗を無効にすると、ADMIN が誰も入れなくなるため）。
+- **Step 3-6：入口と文書。** D6 のリンク、文言（ja・en）、`dbConnectionPaths.test.ts` のテストファイルの数、本ファイルと関係する文書の更新。
+
+どの Server Action でも、JWT の role と shopId は使わない。エラーの文言に、内部の理由（`NOT_ADMIN` など）をそのまま出さない。
+
+### Step 3-1 の記録（2026-12-03）
+
+- **`prisma/seeds/initialAdmin.ts`（新規）：**
+  - `readInitialAdminConfig(env)`：環境変数を読む。`KATANA_INITIAL_ADMIN_*` がどれもなければ `null`（作らない）。1つでもあれば、メール・パスワード・名前の3つを必須にする（打ち間違いで、黙って何もしないことを避ける）。値の規則は、自己登録と同じ `registerSchema`（名前と店舗名は100文字以内、パスワードは8文字以上）。エラーの文言に、入力された値は出さない。
+  - `seedInitialAdmin(prisma, config)`：1つのトランザクションで、ADMIN が1人でもいれば何もしない。同じメールのユーザーがいれば、何も作らずに止まる（既存のユーザーを ADMIN に変えない）。どちらでもなければ、運営用の店舗と、そこに属する ADMIN を作る。パスワードは `bcrypt.hash(…, 10)` で保存する。
+  - `@prisma/client` は型だけを読み込む（DB に接続しない）。
+- **`prisma/seed.ts`：** DB を変える前に設定を検証し、マスタの後に最初の ADMIN を作る。ログには、店舗の名前と、作ったかどうかだけを出す（メールとパスワードは出さない）。
+- **テスト：** `prisma/seeds/initialAdmin.test.ts`（新規・15件。Prisma は引数で渡すモック）。`lib/testing/dbConnectionPaths.test.ts` の通常テストのファイル数を、47から48にした。許可リストは変えていない。
+- **確認：** `initialAdmin.test.ts`・`dbConnectionPaths.test.ts`（167件成功）、型検査、ESLint。**seed は実行していない。**
+
+### 最初の ADMIN を作る手順（案。まだ一度も実行していない）
+
+1. 開発用DB に、今 ADMIN がいるかを確かめる（承認を得て DB に接続する）。自己登録で作られた ADMIN がいれば、seed は何も作らない。そのときは、その ADMIN を使うか、どうするかを決める。
+2. `.env` に、次の変数を一時的に書く（`.env` は Git の対象外）。パスワードは、ログ・報告・commit に書かない。
+   - `KATANA_INITIAL_ADMIN_EMAIL`（必須）
+   - `KATANA_INITIAL_ADMIN_PASSWORD`（必須。8文字以上）
+   - `KATANA_INITIAL_ADMIN_NAME`（必須）
+   - `KATANA_INITIAL_ADMIN_SHOP_NAME`（任意。既定は「KatanaService 運営」）
+3. 承認を得て、`prisma/seed.ts` を1回実行する。実行の方法（コマンド）は、リポジトリに書かれていないので、このときに決める。`./seeds` のように拡張子を書かない import があるため、`node` でそのまま動くかは未検証。
+4. ログイン画面から、その ADMIN でログインできることを確かめる。
+5. `.env` から、パスワードの行を消す。
+
+## 4. Phase 4：検証（案）
+
+- 各 Step で、追加・変更したテストファイルを、名前を指定して実行する（DB・Docker・子プロセスを使わないもの）。型検査と ESLint。
+- `npm test`（全体）と `npm run build` は、それぞれ承認を得て1回ずつ実行する。
+- 最初の ADMIN の作成（seed）は、開発用DB への書き込みなので、承認を得てから行う。
+- ブラウザでの確認には、開発用DB と開発サーバーが要る。行うかどうかと方法は、承認を得て決める。
+- 統合テスト（実DB での作成のトランザクション）は、統合テストのゲートの有効化が要るので、今回は加えない案とする。
+
+## 5. 範囲外
+
+- D3 の「後に回すもの」のすべて。
+- 自己登録を再び開けること。
+- `proxy.ts` の `publicRoutes` の `/register` と、`messages/*.json` の `noAccount`・`registerHere` の整理。
+
+## 6. まだ確かめていないこと
+
+- 開発用DB に、今どの店舗と ADMIN がいるか。
+- D1 の案 B で、`node` から `lib/prisma.ts` を読み込めるか。
+
+## 次のセッションで最初に行うこと
+
+1. `CLAUDE.md` と本ファイルを読む。
+2. PR #11 の状態（マージされたか）を確かめる。
+3. 2章の D0〜D6 のうち、決まっていないものをユーザーに聞く。
