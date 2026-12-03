@@ -86,6 +86,35 @@
 
   "Admin": {
     "title": "Administration",
-    "description": "Manage shops and users."
+    "description": "Manage shops and users.",
+    "shopsLink": "Shops",
+    "shopsLinkDescription": "List shops and create new ones"
+  },
+
+  "AdminShops": {
+    "title": "Shops",
+    "description": "Participating shops. Create new shops here.",
+    "backToAdmin": "Back to administration",
+    "listTitle": "Shop list",
+    "empty": "There are no shops.",
+    "columns": {
+      "name": "Shop name",
+      "status": "Status",
+      "users": "Users",
+      "createdAt": "Created"
+    },
+    "active": "Active",
+    "inactive": "Inactive",
+    "create": {
+      "title": "Create a shop",
+      "description": "New shops are active. Add users after creating the shop.",
+      "name": "Shop name",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "optionalLabel": "{label} (optional)",
+      "submit": "Create",
+      "submitting": "Creating..."
+    }
   }
 }

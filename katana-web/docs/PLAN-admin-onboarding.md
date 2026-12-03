@@ -9,7 +9,7 @@
 |---|---|
 | Phase 1：読み取り専用の調査 | **実施済み**（2026-12-03。結果は1章。コードを読んだだけで、DB・Docker・開発サーバーは使っていない） |
 | Phase 2：方針の決定 | **決定**（2026-12-03。ユーザーが D0〜D6 をすべて「おすすめ」に決めた。D3 の店舗の有効・無効の切り替えは、おすすめの最小の範囲に入れていないので、後に回す） |
-| Phase 3：実装 | **進行中**。Step 3-1（最初の ADMIN の作り方）は実装した（2026-12-03。`ffbaf05`。3章の「Step 3-1 の記録」）。seed はまだ実行していない。Step 3-2（管理者の画面の土台）は実装した（2026-12-03。3章の「Step 3-2 の記録」）。PR #12（`develop` 向け）を作った。Step 3-2 以降も PR #12 に足す（ユーザーの決定） |
+| Phase 3：実装 | **進行中**。Step 3-1（最初の ADMIN の作り方）は実装した（2026-12-03。`ffbaf05`。3章の「Step 3-1 の記録」）。seed はまだ実行していない。Step 3-2（管理者の画面の土台）は実装した（2026-12-03。`112ca9f`。3章の「Step 3-2 の記録」）。Step 3-3（店舗の一覧と作成）は実装した（2026-12-03。3章の「Step 3-3 の記録」）。PR #12（`develop` 向け）を作った。Step 3-2 以降も PR #12 に足す（ユーザーの決定） |
 | Phase 4：検証 | 未着手（4章は案） |
 
 本ファイルでは、確認できた事実だけを「確認済み」と書く。実行して確かめていない事項は「未検証」と書く。
@@ -133,6 +133,18 @@
 - **文言：** `messages/ja.json`・`en.json` に `Admin`（`title`・`description`）を加えた。
 - **テスト：** `requireAdminPageContext.test.ts`（7件）と `admin/page.test.tsx`（2件）。認可の結果（`getAdminContext`）だけをモックする。`dbConnectionPaths.test.ts` の通常テストのファイル数を、48から50にした。
 - **確認：** 上の2ファイルと `dbConnectionPaths.test.ts`（161件成功）、型検査、ESLint。ブラウザでは確かめていない。
+
+### Step 3-3 の記録（2026-12-03）
+
+- **`actions/validation/admin-schema.ts`（新規）：** `createShopSchema`。店舗名は必須（前後の空白を除いて1〜100文字）。メールアドレス（形式・254文字以内）・電話番号（30文字以内）・住所（200文字以内）は任意。同じ名前は許す（D5）。連絡先の文字数の上限は、DB に制約がないので、この Step で決めた。
+- **`actions/admin/createShop.ts`（新規）：** Server Action。最初に `getAdminContext()` で認可し、拒否の理由は出さずに「この操作を行う権限がありません。」を返す。次に入力を検証し、店舗名と連絡先だけを使って店舗を作る（空欄は `null`。`isActive` などほかの値は受け取らない。作った店舗は既定値で有効）。DB 障害などの例外は、そのまま伝える。
+- **`lib/admin/shops.ts`（新規）：** `listShopsForAdmin()`。無効の店舗も含めて、新しい順に読み、ユーザー数を付けて返す。認可はしないので、呼ぶ前にページで ADMIN を確かめる。ページ分けはしない。
+- **`app/[locale]/dashboard/admin/shops/page.tsx`（新規）：** `requireAdminPageContext()` の後に、作成のフォームと、店舗の一覧（店舗名・状態・ユーザー数・作成日時（日本時間））を表示する。店舗の詳細へのリンクは Step 3-4 で加える。
+- **`app/[locale]/dashboard/admin/shops/_components/CreateShopForm.tsx`（新規）：** react-hook-form と同じスキーマで検証し、`createShop` を呼ぶ。結果は toast で出し、成功したらフォームを空にして `router.refresh()` する（`MarkSoldDialog` と同じやり方）。
+- **入口のページ：** 店舗の管理へのリンクを加えた。
+- **文言：** `Admin` に `shopsLink`・`shopsLinkDescription` を加え、`AdminShops` を新しく加えた（ja・en でキーが一致することを確かめた）。
+- **テスト：** `createShop.test.ts`（18件）・`lib/admin/shops.test.ts`（2件）・`admin/shops/page.test.tsx`（5件）を追加。`admin/page.test.tsx` にリンクの確認を加えた。`dbConnectionPaths.test.ts` の通常テストのファイル数を、50から53にした。フォーム（クライアントのコンポーネント）そのものの描画は、テストしていない。
+- **確認：** 上のテストと `requireAdminPageContext.test.ts`・`dbConnectionPaths.test.ts` の6ファイル（186件成功）、型検査、ESLint。ブラウザでは確かめていない。
 
 ### 最初の ADMIN を作る手順（案。まだ一度も実行していない）
 

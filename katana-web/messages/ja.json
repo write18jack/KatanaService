@@ -86,6 +86,35 @@
 
   "Admin": {
     "title": "管理",
-    "description": "店舗とユーザーを管理します。"
+    "description": "店舗とユーザーを管理します。",
+    "shopsLink": "店舗の管理",
+    "shopsLinkDescription": "店舗の一覧と、新しい店舗の作成"
+  },
+
+  "AdminShops": {
+    "title": "店舗の管理",
+    "description": "参加店舗の一覧です。新しい店舗は、ここで作ります。",
+    "backToAdmin": "管理へ戻る",
+    "listTitle": "店舗の一覧",
+    "empty": "店舗がありません。",
+    "columns": {
+      "name": "店舗名",
+      "status": "状態",
+      "users": "ユーザー数",
+      "createdAt": "作成日時"
+    },
+    "active": "有効",
+    "inactive": "無効",
+    "create": {
+      "title": "店舗を作成",
+      "description": "作った店舗は有効になります。ユーザーは、店舗の作成の後に加えます。",
+      "name": "店舗名",
+      "email": "メールアドレス",
+      "phone": "電話番号",
+      "address": "住所",
+      "optionalLabel": "{label}（任意）",
+      "submit": "作成する",
+      "submitting": "作成中..."
+    }
   }
 }

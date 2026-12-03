@@ -358,7 +358,9 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // 管理者の機能の Step 3-1 で prisma/seeds/initialAdmin.test.ts を追加（47 → 48）
 // 管理者の機能の Step 3-2 で app/[locale]/dashboard/_lib/requireAdminPageContext.test.ts と
 // app/[locale]/dashboard/admin/page.test.tsx を追加（48 → 50）
-const EXPECTED_UNIT_TEST_COUNT = 50;
+// 管理者の機能の Step 3-3 で actions/admin/createShop.test.ts・lib/admin/shops.test.ts・
+// app/[locale]/dashboard/admin/shops/page.test.tsx を追加（50 → 53）
+const EXPECTED_UNIT_TEST_COUNT = 53;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;
