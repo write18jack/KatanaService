@@ -75,7 +75,8 @@
     "dashboard": "ダッシュボード",
     "login": "ログイン",
     "register": "新規登録",
-    "logout": "ログアウト"
+    "logout": "ログアウト",
+    "admin": "管理"
   },
 
   "Error": {

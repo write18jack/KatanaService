@@ -1,7 +1,7 @@
 # 計画：認可の3件の修正
 
 作成日: 2026-11-27
-作業ブランチ: 本ファイルは `chore/phase4-test-db-integration`（PR #10）で commit した（ユーザーの指示）。実装のブランチは `fix/authorization`（2026-11-28 から。`origin` に push 済み。PR は未作成）
+作業ブランチ: 本ファイルは `chore/phase4-test-db-integration`（PR #10）で commit した（ユーザーの指示）。実装のブランチは `fix/authorization`（2026-11-28 から。`origin` に push 済み）。2026-12-03 に PR #11（`develop` 向け）を作り、同日マージされた（merge commit `16c1f4e`）
 
 ## 状態
 
@@ -125,16 +125,17 @@ F-01（停止した店舗・削除したユーザーの扱い）の E2E を進�
 - 承認の流れ（承認の状態を `Shop` に持たせる migration、管理者の承認の画面）。
 - 管理者の機能（店舗・ユーザー・マスタの管理）。
 - 最初の ADMIN の作り方。
+  - （2026-12-03 追記）この2つは、`docs/PLAN-admin-onboarding.md` とブランチ `feature/admin-onboarding`（PR #12）で扱っている。最初の ADMIN は seed で作る。管理者の画面では、店舗とユーザーの作成までを行い、マスタの管理は後に回した。
 - ログインの失敗の理由の表示を分けること。
 - ヘッダーのログアウトが、言語の付かない `/login` へ移る件（`actions/auth/logout.ts`。別の小さい修正として扱う）。
   - （2026-11-29 追記）対応した（ブランチ `fix/authorization`）。`logout(locale)` は今の言語のログイン画面（`/${locale}/login`）へ移り、対応外の値は `ja` にする（`logoutFromSuspended` と同じやり方）。`LogoutButton` は `useLocale()` の値を渡す。テストは `actions/auth/logout.test.ts`（新規）。確認は名前を指定したテスト・型検査・ESLint だけで、ブラウザでは確かめていない。その後の `npm test`（全体）・`npm run build` の結果は、状態の表の Phase 4 の行にある。
 
 ## 次のセッションで最初に行うこと
 
-（2026-11-29 更新。Phase 3 は完了）
+（2026-12-03 更新。PR #11 はマージ済み）
 
 1. `CLAUDE.md`・本ファイル・`docs/AUTHORIZATION-FIXES-STEP3.md` を読む。
 2. ブランチ `fix/authorization` の HEAD と、未commit の変更がないことを確かめる。
 3. Phase 4 は完了（2026-11-29）。ブラウザでの確認は未確認のまま。
-4. PR を作る（ユーザーが後で作ると言っている。向き先は `develop`）。PR の本文に、ブラウザでの確認をしていないことを書く。
-5. 範囲外（5章）のうち、次に扱うものを決める。
+4. PR #11 は、2026-12-03 に作り、同日マージされた。PR の本文に、ブラウザでの確認をしていないことを書いた。
+5. 範囲外（5章）のうち、管理者の機能と最初の ADMIN の作り方は、`docs/PLAN-admin-onboarding.md` で扱っている。

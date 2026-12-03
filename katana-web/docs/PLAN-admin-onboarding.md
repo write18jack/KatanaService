@@ -9,8 +9,8 @@
 |---|---|
 | Phase 1：読み取り専用の調査 | **実施済み**（2026-12-03。結果は1章。コードを読んだだけで、DB・Docker・開発サーバーは使っていない） |
 | Phase 2：方針の決定 | **決定**（2026-12-03。ユーザーが D0〜D6 をすべて「おすすめ」に決めた。D3 の店舗の有効・無効の切り替えは、おすすめの最小の範囲に入れていないので、後に回す） |
-| Phase 3：実装 | **進行中**。Step 3-1（最初の ADMIN の作り方）は実装した（2026-12-03。`ffbaf05`。3章の「Step 3-1 の記録」）。seed はまだ実行していない。Step 3-2（管理者の画面の土台）は実装した（2026-12-03。`112ca9f`。3章の「Step 3-2 の記録」）。Step 3-3（店舗の一覧と作成）は実装した（2026-12-03。`e7d83ea`。3章の「Step 3-3 の記録」）。Step 3-4（店舗のユーザーの一覧と作成）は実装した（2026-12-03。3章の「Step 3-4 の記録」）。PR #12（`develop` 向け）を作った。Step 3-2 以降も PR #12 に足す（ユーザーの決定） |
-| Phase 4：検証 | 未着手（4章は案） |
+| Phase 3：実装 | **完了**（2026-12-03。ブランチ `feature/admin-onboarding`・PR #12。Step 3-2 以降も PR #12 に足すことは、ユーザーの決定）。Step 3-1（最初の ADMIN の作り方。`ffbaf05`）、Step 3-2（管理者の画面の土台。`112ca9f`）、Step 3-3（店舗の一覧と作成。`e7d83ea`）、Step 3-4（店舗のユーザーの一覧と作成。`1a61785`）、Step 3-6（ヘッダーの「管理」リンクと文書の更新）を実装した。記録は3章。Step 3-5（店舗の有効・無効の切り替え）は D3 で後に回したので、行っていない。seed はまだ実行していない |
+| Phase 4：検証 | 未着手（4章は案）。各 Step では、名前を指定したテスト・型検査・ESLint だけを行った。`npm test`（全体）・`npm run build`・seed の実行・ブラウザでの確認は、どれも承認を得てから行う |
 
 本ファイルでは、確認できた事実だけを「確認済み」と書く。実行して確かめていない事項は「未検証」と書く。
 
@@ -162,6 +162,16 @@
 - **テスト：** `createShopUser.test.ts`（22件）・`admin/shops/[shopId]/page.test.tsx`（5件）を追加。`lib/admin/shops.test.ts` に2件、店舗の一覧のページのテストにリンクの確認を加えた。`dbConnectionPaths.test.ts` の通常テストのファイル数を、53から55にした。フォームそのものの描画は、テストしていない。
 - **確認：** 管理者の機能のテスト7ファイルと `dbConnectionPaths.test.ts`（8ファイル・215件成功）、型検査、ESLint。ブラウザでは確かめていない。
 
+### Step 3-6 の記録（2026-12-03）
+
+- **ヘッダーの「管理」リンク（D6）：** `app/[locale]/dashboard/layout.tsx` で `getAdminContext()` を呼び、DB の最新の role が ADMIN のときだけ、`DashboardHeader` に `isAdmin` を渡して「管理」（`/dashboard/admin`）へのリンクを表示する。表示のためだけで、認可は各ページと Server Action で行う。レイアウトでは移動しない（ADMIN でないときも、未ログインなどのときも、リンクを出さないだけ）。DB 障害などの例外は、そのまま伝える。
+  - レイアウトは、画面を移っても描き直されないことがある。そのため、role が変わっても、再読み込みまでリンクの表示が古いことがある。
+  - `proxy.ts` は JWT の role で `/dashboard/admin` を振り分ける。DB で ADMIN にしたユーザーは、ログインし直すまで、リンクを押しても `/403` へ移される（`docs/PLAN-authorization-fixes.md` の 1-3 と同じ原因）。
+- **文言：** `Header` に `admin`（管理・Administration）を加えた（ja・en でキーが一致することを確かめた）。
+- **テスト：** `app/[locale]/dashboard/layout.test.tsx`（新規・7件）。レイアウトが渡す `isAdmin` と、ヘッダーのリンクの有無を確かめる。`dbConnectionPaths.test.ts` の通常テストのファイル数を、55から56にした。
+- **文書：** 本ファイル、`docs/PLAN-authorization-fixes.md`（PR #11 のマージ、範囲外の項目の行き先）、`docs/AUTHORIZATION-FIXES-STEP3.md`（`getAdminContext()` を使う場所ができたことの追記）を更新した。`docs/presentations/KatanaService_プロジェクト構成.pptx` は 2026-12-02 時点の資料なので、更新していない。
+- **確認：** 管理者の機能のテスト・`layout.test.tsx`・`lib/auth/context.test.ts`・`initialAdmin.test.ts`・`dbConnectionPaths.test.ts` の11ファイル（269件成功）と、`app/[locale]/dashboard/page.test.tsx`、型検査、ESLint。ブラウザでは確かめていない。
+
 ### 最初の ADMIN を作る手順（案。まだ一度も実行していない）
 
 1. 開発用DB に、今 ADMIN がいるかを確かめる（承認を得て DB に接続する）。自己登録で作られた ADMIN がいれば、seed は何も作らない。そのときは、その ADMIN を使うか、どうするかを決める。
@@ -195,6 +205,9 @@
 
 ## 次のセッションで最初に行うこと
 
+（2026-12-03 更新。Phase 3 は完了。PR #11 はマージ済み）
+
 1. `CLAUDE.md` と本ファイルを読む。
-2. PR #11 の状態（マージされたか）を確かめる。
-3. 2章の D0〜D6 のうち、決まっていないものをユーザーに聞く。
+2. ブランチ `feature/admin-onboarding` の HEAD と、未commit の変更がないことを確かめる。PR #12 の状態を確かめる。
+3. Phase 4（4章）の進め方をユーザーと決める。`npm test`（全体）・`npm run build`・seed の実行（最初の ADMIN）・ブラウザでの確認は、どれも承認が要る。
+4. 次の工程の候補：パスワードの変更（D4）、店舗の有効・無効の切り替え（Step 3-5）、D3 の「後に回すもの」。

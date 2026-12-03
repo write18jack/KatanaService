@@ -75,7 +75,8 @@
     "dashboard": "Dashboard",
     "login": "Login",
     "register": "Register",
-    "logout": "Logout"
+    "logout": "Logout",
+    "admin": "Administration"
   },
 
   "Error": {

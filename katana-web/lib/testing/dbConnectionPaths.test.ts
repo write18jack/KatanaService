@@ -362,7 +362,8 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // app/[locale]/dashboard/admin/shops/page.test.tsx を追加（50 → 53）
 // 管理者の機能の Step 3-4 で actions/admin/createShopUser.test.ts と
 // app/[locale]/dashboard/admin/shops/[shopId]/page.test.tsx を追加（53 → 55）
-const EXPECTED_UNIT_TEST_COUNT = 55;
+// 管理者の機能の Step 3-6 で app/[locale]/dashboard/layout.test.tsx を追加（55 → 56）
+const EXPECTED_UNIT_TEST_COUNT = 56;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;
