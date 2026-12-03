@@ -54,7 +54,7 @@ flowchart LR
 
 | Step | 状態 | commit | 確認したこと |
 |---|---|---|---|
-| 3-1 | 完了 | `3dffaf7` | `register.test.ts`（モック）で role が `STORE` になること |
+| 3-1 | 完了 | `3dffaf7` | **未確認。** role が `STORE` になることを確かめる `register.test.ts`（モック）を加えたが、実行しないまま 3-2 で置き換えた。型検査・ESLint も、この時点では実行していない（3-2 で作成の処理を消したため、今のコードには残っていない） |
 | 3-2 | 完了 | `646c393` | `register.test.ts`・`dbConnectionPaths.test.ts`（155件成功）、型検査、ESLint。**ブラウザでの表示は未確認** |
 | 3-3 | 完了 | `55008a3` | `context.test.ts`・`proxy.test.ts`・`dbConnectionPaths.test.ts`（195件成功）、型検査、ESLint |
 | 3-4 | 完了 | `2444c80` | 文書だけの変更 |
