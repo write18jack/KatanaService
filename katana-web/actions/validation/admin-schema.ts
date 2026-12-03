@@ -17,3 +17,15 @@ export const createShopSchema = z.object({
 });
 
 export type CreateShopInput = z.infer<typeof createShopSchema>;
+
+/**
+ * 管理者が店舗のユーザーを作るときの入力（Step 3-4）。role は入力から受け取らない（STORE に固定）。
+ * パスワードの規則は、自己登録・最初の ADMIN と同じ（8文字以上）。初期パスワードは、管理者が本人に別の手段で伝える（D4）。
+ */
+export const createShopUserSchema = z.object({
+  name: z.string().trim().min(1, "名前は必須です").max(100, "名前は100文字以内で入力してください"),
+  email: z.string().trim().pipe(z.email("メールアドレスの形式が正しくありません")),
+  password: z.string().min(8, "パスワードは8文字以上で入力してください"),
+});
+
+export type CreateShopUserInput = z.infer<typeof createShopUserSchema>;

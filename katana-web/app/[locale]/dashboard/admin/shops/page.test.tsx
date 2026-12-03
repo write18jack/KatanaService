@@ -100,6 +100,9 @@ describe("管理者の画面：店舗の一覧と作成（/dashboard/admin/shops
     expect(html).toContain("2026/12/01 10:02");
     expect(html).toContain("2026/12/01 00:00");
     expect(html).toContain('href="/dashboard/admin"');
+    // 店舗名から、店舗の詳細へ移れる
+    expect(html).toContain('href="/dashboard/admin/shops/shop-a"');
+    expect(html).toContain('href="/dashboard/admin/shops/shop-b"');
   });
 
   it("店舗がなければ、その旨を表示する", async () => {

@@ -58,7 +58,14 @@ export default async function AdminShopsPage() {
             <TableBody>
               {shops.map((shop) => (
                 <TableRow key={shop.id}>
-                  <TableCell className="font-medium">{shop.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link
+                      href={`/dashboard/admin/shops/${encodeURIComponent(shop.id)}`}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {shop.name}
+                    </Link>
+                  </TableCell>
                   <TableCell>
                     {shop.isActive ? (
                       <Badge>{t("active")}</Badge>

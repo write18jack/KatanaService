@@ -116,5 +116,43 @@
       "submit": "作成する",
       "submitting": "作成中..."
     }
+  },
+
+  "AdminShopDetail": {
+    "backToShops": "店舗の一覧へ戻る",
+    "shopInfo": "店舗の情報",
+    "fields": {
+      "status": "状態",
+      "email": "メールアドレス",
+      "phone": "電話番号",
+      "address": "住所",
+      "createdAt": "作成日時"
+    },
+    "notSet": "未設定",
+    "active": "有効",
+    "inactive": "無効",
+    "inactiveNotice": "この店舗は無効です。ユーザーを作っても、店舗が有効になるまでログインできません。",
+    "usersTitle": "ユーザー",
+    "usersEmpty": "この店舗には、まだユーザーがいません。",
+    "columns": {
+      "name": "名前",
+      "email": "メールアドレス",
+      "role": "役割",
+      "createdAt": "作成日時"
+    },
+    "roles": {
+      "ADMIN": "運営者（ADMIN）",
+      "STORE": "店舗（STORE）"
+    },
+    "create": {
+      "title": "ユーザーを作成",
+      "description": "作るユーザーの役割は「店舗（STORE）」です。初期パスワードは、本人に別の手段で伝えてください。パスワードを変える機能は、まだありません。",
+      "name": "名前",
+      "email": "メールアドレス",
+      "password": "初期パスワード",
+      "passwordHint": "8文字以上",
+      "submit": "作成する",
+      "submitting": "作成中..."
+    }
   }
 }

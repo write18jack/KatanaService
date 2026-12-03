@@ -2,14 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    shop: { findMany: vi.fn() },
+    shop: { findMany: vi.fn(), findUnique: vi.fn() },
   },
 }));
 
 import { prisma } from "@/lib/prisma";
-import { listShopsForAdmin } from "./shops";
+import { getShopDetailForAdmin, listShopsForAdmin } from "./shops";
 
 const mockedFindMany = vi.mocked(prisma.shop.findMany);
+const mockedFindUnique = vi.mocked(prisma.shop.findUnique);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -45,5 +46,38 @@ describe("listShopsForAdmin", () => {
     mockedFindMany.mockResolvedValue([]);
 
     await expect(listShopsForAdmin()).resolves.toEqual([]);
+  });
+});
+
+describe("getShopDetailForAdmin", () => {
+  it("店舗の情報と、ユーザーの一覧（作った順）を読み、パスワードのハッシュは読まない", async () => {
+    const createdAt = new Date("2026-12-01T00:00:00Z");
+    const detail = {
+      id: "shop-a",
+      name: "店舗A",
+      email: null,
+      phone: null,
+      address: null,
+      isActive: true,
+      createdAt,
+      users: [{ id: "user-a", name: "ユーザーA", email: "a@example.invalid", role: "STORE", createdAt }],
+    };
+    mockedFindUnique.mockResolvedValue(detail as never);
+
+    await expect(getShopDetailForAdmin("shop-a")).resolves.toEqual(detail);
+
+    const args = mockedFindUnique.mock.calls[0][0];
+    expect(args.where).toEqual({ id: "shop-a" });
+    expect(args.select?.users).toEqual({
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { id: true, name: true, email: true, role: true, createdAt: true },
+    });
+    expect(JSON.stringify(args)).not.toContain("password");
+  });
+
+  it("店舗がなければ null を返す", async () => {
+    mockedFindUnique.mockResolvedValue(null);
+
+    await expect(getShopDetailForAdmin("shop-missing")).resolves.toBeNull();
   });
 });

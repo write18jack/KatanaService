@@ -1,3 +1,4 @@
+import type { UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export type AdminShopListItem = {
@@ -33,4 +34,47 @@ export async function listShopsForAdmin(): Promise<AdminShopListItem[]> {
     userCount: shop._count.users,
     createdAt: shop.createdAt,
   }));
+}
+
+export type AdminShopUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  createdAt: Date;
+};
+
+export type AdminShopDetail = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  isActive: boolean;
+  createdAt: Date;
+  users: AdminShopUser[];
+};
+
+/**
+ * 管理者の画面の、店舗の詳細と、その店舗のユーザーの一覧（作った順）。店舗がなければ null。
+ * パスワードのハッシュは読まない。
+ * 認可はしないので、呼ぶ前に requireAdminPageContext() などで ADMIN を確かめること。
+ */
+export async function getShopDetailForAdmin(shopId: string): Promise<AdminShopDetail | null> {
+  return prisma.shop.findUnique({
+    where: { id: shopId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      address: true,
+      isActive: true,
+      createdAt: true,
+      users: {
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: { id: true, name: true, email: true, role: true, createdAt: true },
+      },
+    },
+  });
 }
