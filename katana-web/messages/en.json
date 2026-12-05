@@ -75,12 +75,85 @@
     "dashboard": "Dashboard",
     "login": "Login",
     "register": "Register",
-    "logout": "Logout"
+    "logout": "Logout",
+    "admin": "Administration"
   },
 
   "Error": {
     "notFound": "Page Not Found",
     "serverError": "An Internal Server Error Occurred",
     "goBack": "Go Back"
+  },
+
+  "Admin": {
+    "title": "Administration",
+    "description": "Manage shops and users.",
+    "shopsLink": "Shops",
+    "shopsLinkDescription": "List shops and create new ones"
+  },
+
+  "AdminShops": {
+    "title": "Shops",
+    "description": "Participating shops. Create new shops here.",
+    "backToAdmin": "Back to administration",
+    "listTitle": "Shop list",
+    "empty": "There are no shops.",
+    "columns": {
+      "name": "Shop name",
+      "status": "Status",
+      "users": "Users",
+      "createdAt": "Created"
+    },
+    "active": "Active",
+    "inactive": "Inactive",
+    "create": {
+      "title": "Create a shop",
+      "description": "New shops are active. Add users after creating the shop.",
+      "name": "Shop name",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "optionalLabel": "{label} (optional)",
+      "submit": "Create",
+      "submitting": "Creating..."
+    }
+  },
+
+  "AdminShopDetail": {
+    "backToShops": "Back to shops",
+    "shopInfo": "Shop details",
+    "fields": {
+      "status": "Status",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "createdAt": "Created"
+    },
+    "notSet": "Not set",
+    "active": "Active",
+    "inactive": "Inactive",
+    "inactiveNotice": "This shop is inactive. Users you create cannot log in until the shop is active.",
+    "usersTitle": "Users",
+    "usersEmpty": "This shop has no users yet.",
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "createdAt": "Created"
+    },
+    "roles": {
+      "ADMIN": "Operator (ADMIN)",
+      "STORE": "Shop (STORE)"
+    },
+    "create": {
+      "title": "Create a user",
+      "description": "New users have the Shop (STORE) role. Give the initial password to the user by another channel. Users cannot change their password yet.",
+      "name": "Name",
+      "email": "Email",
+      "password": "Initial password",
+      "passwordHint": "At least 8 characters",
+      "submit": "Create",
+      "submitting": "Creating..."
+    }
   }
 }

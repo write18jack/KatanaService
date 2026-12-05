@@ -89,6 +89,8 @@ flowchart LR
 
 今の ADMIN は「自分の店舗を持つ STORE」と同じ動きをします。ADMIN でも、他店のデータには触れず、全店舗の管理もできません。
 
+> （2026-12-03 追記）上の表は 2026-11-29 時点のものです。その後、PR #12（ブランチ `feature/admin-onboarding`。`docs/PLAN-admin-onboarding.md`）で、管理者の画面（`/dashboard/admin` 以下。店舗の一覧と作成、店舗のユーザーの一覧と作成）を作り、そのページと Server Action が `getAdminContext()` で認可するようになりました。最初の ADMIN は seed で作り、運営者は運営用の店舗に属させることにしました（下の「これから決めること」のうち、最初の2つ）。
+
 ```mermaid
 flowchart LR
     subgraph now["今（2026-11-29）"]
