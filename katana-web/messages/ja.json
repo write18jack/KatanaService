@@ -75,12 +75,85 @@
     "dashboard": "ダッシュボード",
     "login": "ログイン",
     "register": "新規登録",
-    "logout": "ログアウト"
+    "logout": "ログアウト",
+    "admin": "管理"
   },
 
   "Error": {
     "notFound": "ページが見つかりません",
     "serverError": "サーバーエラーが発生しました",
     "goBack": "戻る"
+  },
+
+  "Admin": {
+    "title": "管理",
+    "description": "店舗とユーザーを管理します。",
+    "shopsLink": "店舗の管理",
+    "shopsLinkDescription": "店舗の一覧と、新しい店舗の作成"
+  },
+
+  "AdminShops": {
+    "title": "店舗の管理",
+    "description": "参加店舗の一覧です。新しい店舗は、ここで作ります。",
+    "backToAdmin": "管理へ戻る",
+    "listTitle": "店舗の一覧",
+    "empty": "店舗がありません。",
+    "columns": {
+      "name": "店舗名",
+      "status": "状態",
+      "users": "ユーザー数",
+      "createdAt": "作成日時"
+    },
+    "active": "有効",
+    "inactive": "無効",
+    "create": {
+      "title": "店舗を作成",
+      "description": "作った店舗は有効になります。ユーザーは、店舗の作成の後に加えます。",
+      "name": "店舗名",
+      "email": "メールアドレス",
+      "phone": "電話番号",
+      "address": "住所",
+      "optionalLabel": "{label}（任意）",
+      "submit": "作成する",
+      "submitting": "作成中..."
+    }
+  },
+
+  "AdminShopDetail": {
+    "backToShops": "店舗の一覧へ戻る",
+    "shopInfo": "店舗の情報",
+    "fields": {
+      "status": "状態",
+      "email": "メールアドレス",
+      "phone": "電話番号",
+      "address": "住所",
+      "createdAt": "作成日時"
+    },
+    "notSet": "未設定",
+    "active": "有効",
+    "inactive": "無効",
+    "inactiveNotice": "この店舗は無効です。ユーザーを作っても、店舗が有効になるまでログインできません。",
+    "usersTitle": "ユーザー",
+    "usersEmpty": "この店舗には、まだユーザーがいません。",
+    "columns": {
+      "name": "名前",
+      "email": "メールアドレス",
+      "role": "役割",
+      "createdAt": "作成日時"
+    },
+    "roles": {
+      "ADMIN": "運営者（ADMIN）",
+      "STORE": "店舗（STORE）"
+    },
+    "create": {
+      "title": "ユーザーを作成",
+      "description": "作るユーザーの役割は「店舗（STORE）」です。初期パスワードは、本人に別の手段で伝えてください。パスワードを変える機能は、まだありません。",
+      "name": "名前",
+      "email": "メールアドレス",
+      "password": "初期パスワード",
+      "passwordHint": "8文字以上",
+      "submit": "作成する",
+      "submitting": "作成中..."
+    }
   }
 }

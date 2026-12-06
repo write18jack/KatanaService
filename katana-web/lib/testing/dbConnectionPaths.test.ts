@@ -355,7 +355,15 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // Step 4-13C で lib/testing/testDbE2eFixtures.test.ts を追加（44 → 45）
 // 認可の修正の Step 3-1 で actions/auth/register.test.ts を追加（45 → 46）
 // ヘッダーのログアウトの言語の修正で actions/auth/logout.test.ts を追加（46 → 47）
-const EXPECTED_UNIT_TEST_COUNT = 47;
+// 管理者の機能の Step 3-1 で prisma/seeds/initialAdmin.test.ts を追加（47 → 48）
+// 管理者の機能の Step 3-2 で app/[locale]/dashboard/_lib/requireAdminPageContext.test.ts と
+// app/[locale]/dashboard/admin/page.test.tsx を追加（48 → 50）
+// 管理者の機能の Step 3-3 で actions/admin/createShop.test.ts・lib/admin/shops.test.ts・
+// app/[locale]/dashboard/admin/shops/page.test.tsx を追加（50 → 53）
+// 管理者の機能の Step 3-4 で actions/admin/createShopUser.test.ts と
+// app/[locale]/dashboard/admin/shops/[shopId]/page.test.tsx を追加（53 → 55）
+// 管理者の機能の Step 3-6 で app/[locale]/dashboard/layout.test.tsx を追加（55 → 56）
+const EXPECTED_UNIT_TEST_COUNT = 56;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;

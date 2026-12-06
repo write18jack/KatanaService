@@ -1,7 +1,7 @@
 # 計画：認可の3件の修正
 
 作成日: 2026-11-27
-作業ブランチ: 本ファイルは `chore/phase4-test-db-integration`（PR #10）で commit した（ユーザーの指示）。実装のブランチは `fix/authorization`（2026-11-28 から。`origin` に push 済み。PR は未作成）
+作業ブランチ: 本ファイルは `chore/phase4-test-db-integration`（PR #10）で commit した（ユーザーの指示）。実装のブランチは `fix/authorization`（2026-11-28 から。`origin` に push 済み）。2026-12-03 に PR #11（`develop` 向け）を作り、同日マージされた（merge commit `16c1f4e`）
 
 ## 状態
 
@@ -10,7 +10,7 @@
 | Phase 1：読み取り専用の調査 | **実施済み**（2026-11-27。結果は本ファイルの1章） |
 | Phase 2：方針の決定 | **決定**（2026-11-27。ユーザーが「おすすめの案」を選び、自己登録の止め方は案 C-1（登録を閉じる）に決めた。2章）。2章の「まだ決めていないこと」の2つは、今回の実装には影響しない |
 | Phase 3：実装 | **完了**（2026-11-29。ブランチ `fix/authorization`）。Step 3-1（自己登録の role を `STORE` に。`3dffaf7`）は完了。Step 3-2（自己登録を止める。案 C-1）は完了（`646c393`）：`registerUser` は作成の処理を消し、引数を読まずにエラーを返すだけにした（ユーザーの判断で、作成の処理を残す案ではなく消す案にした。Step 3-1 の内容は `3dffaf7` に残る）。`/register` は案内だけの画面にし、トップページとログイン画面の登録へのリンクを消した。`proxy.ts` の `publicRoutes` の `/register` と、`messages/*.json` の `noAccount`・`registerHere` は残した。確認：`register.test.ts`・`dbConnectionPaths.test.ts` の2ファイル（155件成功）、型検査、ESLint。ブラウザでの表示は未確認。Step 3-3（ADMIN の判定）は完了（`55008a3`）：ユーザーの判断で「関数とテストを用意する」案にした。`lib/auth/context.ts` に `getAdminContext()` を加えた（`getAuthContext()` の結果を受け、DB の role が `ADMIN` でなければ `NOT_ADMIN` で拒否する結果型を返す。ページは redirect、Server Action はエラーを返すなど、呼ぶ側で使い分けられるようにするため、名前は計画の例の `requireAdminContext` ではなく `getAdminContext` にした）。テストは既存の `lib/auth/context.test.ts` に7件を追加（JWT が ADMIN でも DB が STORE なら拒否、など）。`proxy.ts` に「認可の根拠ではない」コメントを加えた。ADMIN も、所属店舗が有効でなければ拒否される（`getAuthContext()` の条件を通るため）。`CLAUDE.md` の Market Data Privacy の節に「管理者の機能は `getAdminContext()` で認可し、JWT の role を使わない」規則を追記した（ユーザーの承認による）。確認：`context.test.ts`・`proxy.test.ts`・`dbConnectionPaths.test.ts`（195件成功）、型検査、ESLint。Step 3-4（文書の更新）は完了：`docs/E2E-F01-RUNBOOK.md` の10章と `docs/PLAN-test-db-isolation.md` の「F-01 の範囲外で、残っていること」に対応の結果を追記し、本ファイルと `docs/AUTHORIZATION-FIXES-STEP3.md` の状態を更新した |
-| Phase 4：検証 | **完了**（2026-11-29。ユーザーの承認による）。HEAD `2444c80` で、承認を得て1回ずつ実行した：`npm test`（全体）は 46 ファイル・2,309 件が成功（終了コード0。統合テストは除外、DB には接続していない）、`npm run build` は成功（終了コード0。`/[locale]/register` を含む全ルートをビルド。`baseline-browser-mapping` のデータが古いという警告だけ）。ブラウザでの確認（`/register` の案内、トップとログイン画面に登録へのリンクがないこと）は、開発用DB と開発サーバーの起動が要るため、ユーザーの判断で行わなかった（未確認）。開発用DB・Docker・開発サーバーは使っていない。（2026-12-02 追記）ログアウトの修正の後、HEAD `15d798b` で、承認を得て1回ずつ再実行した：`npm test`（全体）は 47 ファイル・2,316 件が成功（終了コード0。`logout.test.ts` の7件が増えた。統合テストは除外）、`npm run build` は成功（終了コード0）。ブラウザでの確認は、このときも行っていない |
+| Phase 4：検証 | **完了**（2026-11-29。ユーザーの承認による）。HEAD `2444c80` で、承認を得て1回ずつ実行した：`npm test`（全体）は 46 ファイル・2,309 件が成功（終了コード0。統合テストは除外、DB には接続していない）、`npm run build` は成功（終了コード0。`/[locale]/register` を含む全ルートをビルド。`baseline-browser-mapping` のデータが古いという警告だけ）。ブラウザでの確認（`/register` の案内、トップとログイン画面に登録へのリンクがないこと）は、開発用DB と開発サーバーの起動が要るため、ユーザーの判断で行わなかった（未確認）。開発用DB・Docker・開発サーバーは使っていない。（2026-12-02 追記）ログアウトの修正の後、HEAD `15d798b` で、承認を得て1回ずつ再実行した：`npm test`（全体）は 47 ファイル・2,316 件が成功（終了コード0。`logout.test.ts` の7件が増えた。統合テストは除外）、`npm run build` は成功（終了コード0）。ブラウザでの確認は、このときも行っていない。（2026-12-06 追記）ブラウザでの確認（`/register` の案内、トップとログイン画面に登録へのリンクがないこと、`/en` からのログアウトが `/en/login` へ移ること）は、`docs/PLAN-admin-onboarding.md` の Phase 4 で開発用DB と開発サーバーを使って行い、OK だった（ユーザーの報告） |
 
 本ファイルでは、確認できた事実だけを「確認済み」と書く。実行して確かめていない事項は「未検証」と書く。
 
@@ -52,6 +52,7 @@ F-01（停止した店舗・削除したユーザーの扱い）の E2E を進�
 ### 1-4. 確かめていないこと
 
 - 開発用DB に、自己登録で作られた ADMIN のユーザーが何人いるか（Phase 4 の最後の記録は User 2・Shop 2。2026-10-23 時点）。確かめるには、承認を得て DB に接続する必要がある。
+  - （2026-12-05 追記）`docs/PLAN-admin-onboarding.md` の Phase 4 で確かめた。ユーザーは ADMIN 2・STORE 0 で、自己登録で作られたと考えられる。ユーザーの判断で、2人とも STORE に変えた（ID と戻し方は、同ファイルの「Phase 4 の記録」）。
 - 本番の環境があるか、そこに自己登録のユーザーがいるか。
 
 ## 2. Phase 2：方針（2026-11-27。ユーザーが「おすすめの案」を選んだ）
@@ -125,16 +126,17 @@ F-01（停止した店舗・削除したユーザーの扱い）の E2E を進�
 - 承認の流れ（承認の状態を `Shop` に持たせる migration、管理者の承認の画面）。
 - 管理者の機能（店舗・ユーザー・マスタの管理）。
 - 最初の ADMIN の作り方。
+  - （2026-12-03 追記）この2つは、`docs/PLAN-admin-onboarding.md` とブランチ `feature/admin-onboarding`（PR #12）で扱っている。最初の ADMIN は seed で作る。管理者の画面では、店舗とユーザーの作成までを行い、マスタの管理は後に回した。
 - ログインの失敗の理由の表示を分けること。
 - ヘッダーのログアウトが、言語の付かない `/login` へ移る件（`actions/auth/logout.ts`。別の小さい修正として扱う）。
   - （2026-11-29 追記）対応した（ブランチ `fix/authorization`）。`logout(locale)` は今の言語のログイン画面（`/${locale}/login`）へ移り、対応外の値は `ja` にする（`logoutFromSuspended` と同じやり方）。`LogoutButton` は `useLocale()` の値を渡す。テストは `actions/auth/logout.test.ts`（新規）。確認は名前を指定したテスト・型検査・ESLint だけで、ブラウザでは確かめていない。その後の `npm test`（全体）・`npm run build` の結果は、状態の表の Phase 4 の行にある。
 
 ## 次のセッションで最初に行うこと
 
-（2026-11-29 更新。Phase 3 は完了）
+（2026-12-03 更新。PR #11 はマージ済み）
 
 1. `CLAUDE.md`・本ファイル・`docs/AUTHORIZATION-FIXES-STEP3.md` を読む。
 2. ブランチ `fix/authorization` の HEAD と、未commit の変更がないことを確かめる。
 3. Phase 4 は完了（2026-11-29）。ブラウザでの確認は未確認のまま。
-4. PR を作る（ユーザーが後で作ると言っている。向き先は `develop`）。PR の本文に、ブラウザでの確認をしていないことを書く。
-5. 範囲外（5章）のうち、次に扱うものを決める。
+4. PR #11 は、2026-12-03 に作り、同日マージされた。PR の本文に、ブラウザでの確認をしていないことを書いた。
+5. 範囲外（5章）のうち、管理者の機能と最初の ADMIN の作り方は、`docs/PLAN-admin-onboarding.md` で扱っている。
