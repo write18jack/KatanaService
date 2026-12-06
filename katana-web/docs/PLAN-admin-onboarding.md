@@ -9,8 +9,8 @@
 |---|---|
 | Phase 1：読み取り専用の調査 | **実施済み**（2026-12-03。結果は1章。コードを読んだだけで、DB・Docker・開発サーバーは使っていない） |
 | Phase 2：方針の決定 | **決定**（2026-12-03。ユーザーが D0〜D6 をすべて「おすすめ」に決めた。D3 の店舗の有効・無効の切り替えは、おすすめの最小の範囲に入れていないので、後に回す） |
-| Phase 3：実装 | **完了**（2026-12-03。ブランチ `feature/admin-onboarding`・PR #12。Step 3-2 以降も PR #12 に足すことは、ユーザーの決定）。Step 3-1（最初の ADMIN の作り方。`ffbaf05`）、Step 3-2（管理者の画面の土台。`112ca9f`）、Step 3-3（店舗の一覧と作成。`e7d83ea`）、Step 3-4（店舗のユーザーの一覧と作成。`1a61785`）、Step 3-6（ヘッダーの「管理」リンクと文書の更新）を実装した。記録は3章。Step 3-5（店舗の有効・無効の切り替え）は D3 で後に回したので、行っていない。seed はまだ実行していない |
-| Phase 4：検証 | **一部実施**。各 Step では、名前を指定したテスト・型検査・ESLint を行った。HEAD `65e8f57` で、承認を得て1回ずつ実行した（2026-12-03）：`npm test`（全体）は 56 ファイル・2,402 件が成功（終了コード0。統合テストは除外。前回の `15d798b` の 2,316 件から、この PR で加えた 86 件が増えた）、`npm run build` は成功（終了コード0。`/[locale]/dashboard/admin`・`/admin/shops`・`/admin/shops/[shopId]` を含む全ルートをビルド。どのページも実行時に描画する作りで、ビルドのときに DB を読むページはない。DB に接続したかどうかは確かめていない）。seed の実行（最初の ADMIN）とブラウザでの確認は、開発用DB を使うので、まだ行っていない（承認が要る） |
+| Phase 3：実装 | **完了**（2026-12-03。ブランチ `feature/admin-onboarding`・PR #12。Step 3-2 以降も PR #12 に足すことは、ユーザーの決定）。Step 3-1（最初の ADMIN の作り方。`ffbaf05`）、Step 3-2（管理者の画面の土台。`112ca9f`）、Step 3-3（店舗の一覧と作成。`e7d83ea`）、Step 3-4（店舗のユーザーの一覧と作成。`1a61785`）、Step 3-6（ヘッダーの「管理」リンクと文書の更新）を実装した。記録は3章。Step 3-5（店舗の有効・無効の切り替え）は D3 で後に回したので、行っていない。seed は、Phase 3 の時点では実行していない（Phase 4 で実行した） |
+| Phase 4：検証 | **完了**（2026-12-06。ユーザーの承認による）。各 Step では、名前を指定したテスト・型検査・ESLint を行った。HEAD `65e8f57` で、承認を得て1回ずつ実行した（2026-12-03）：`npm test`（全体）は 56 ファイル・2,402 件が成功（終了コード0。統合テストは除外。前回の `15d798b` の 2,316 件から、この PR で加えた 86 件が増えた）、`npm run build` は成功（終了コード0。`/[locale]/dashboard/admin`・`/admin/shops`・`/admin/shops/[shopId]` を含む全ルートをビルド。どのページも実行時に描画する作りで、ビルドのときに DB を読むページはない。DB に接続したかどうかは確かめていない）。seed の実行（最初の ADMIN）とブラウザでの確認は、2026-12-05〜2026-12-06 に、開発用DB で、操作ごとに承認を得て行った（4章の「Phase 4 の記録」）。ブラウザでの8項目はすべて OK（ユーザーの報告） |
 
 本ファイルでは、確認できた事実だけを「確認済み」と書く。実行して確かめていない事項は「未検証」と書く。
 
@@ -51,7 +51,7 @@
 - `prisma/seed.ts` はマスタのデータだけを入れる。ユーザーは作らない。
 - seed は `prisma.config.ts` にも `package.json` にも登録されていない。手で実行するもので（`docs/PLAN-test-db-isolation.md` の P8）、実行の方法はリポジトリに書かれていない。`prisma/seed.ts` は `.env` の `DATABASE_URL` に、ガードなしで接続する（同 R4）。
 - DB の接続を作ってよいファイルは、`lib/prisma.ts` と `prisma/seed.ts` だけ（`lib/testing/dbConnectionPaths.test.ts` の許可リスト）。新しいスクリプトで `PrismaClient` を作ると、この静的テストが失敗する。許可リストを広げるのはガードを緩めることになるので、しない。
-- 開発用DB に、今どの ADMIN がいるかは確かめていない（DB への接続には承認が要る）。
+- 開発用DB に、今どの ADMIN がいるかは確かめていない（DB への接続には承認が要る）。→（2026-12-05 追記）Phase 4 で確かめた。自己登録で作られたと考えられる ADMIN が2人いたので、ユーザーの判断で STORE に変えた（4章の「Phase 4 の記録」）。
 
 ### 1-5. 市場データへの影響（確認済み）
 
@@ -172,7 +172,7 @@
 - **文書：** 本ファイル、`docs/PLAN-authorization-fixes.md`（PR #11 のマージ、範囲外の項目の行き先）、`docs/AUTHORIZATION-FIXES-STEP3.md`（`getAdminContext()` を使う場所ができたことの追記）を更新した。`docs/presentations/KatanaService_プロジェクト構成.pptx` は 2026-12-02 時点の資料なので、更新していない。
 - **確認：** 管理者の機能のテスト・`layout.test.tsx`・`lib/auth/context.test.ts`・`initialAdmin.test.ts`・`dbConnectionPaths.test.ts` の11ファイル（269件成功）と、`app/[locale]/dashboard/page.test.tsx`、型検査、ESLint。ブラウザでは確かめていない。
 
-### 最初の ADMIN を作る手順（案。まだ一度も実行していない）
+### 最初の ADMIN を作る手順（2026-12-06 に、開発用DB で一度実行した。記録は4章の「Phase 4 の記録」）
 
 1. 開発用DB に、今 ADMIN がいるかを確かめる（承認を得て DB に接続する）。自己登録で作られた ADMIN がいれば、seed は何も作らない。そのときは、その ADMIN を使うか、どうするかを決める。
 2. `.env` に、次の変数を一時的に書く（`.env` は Git の対象外）。パスワードは、ログ・報告・commit に書かない。
@@ -180,17 +180,50 @@
    - `KATANA_INITIAL_ADMIN_PASSWORD`（必須。8文字以上）
    - `KATANA_INITIAL_ADMIN_NAME`（必須）
    - `KATANA_INITIAL_ADMIN_SHOP_NAME`（任意。既定は「KatanaService 運営」）
-3. 承認を得て、`prisma/seed.ts` を1回実行する。実行の方法（コマンド）は、リポジトリに書かれていないので、このときに決める。`./seeds` のように拡張子を書かない import があるため、`node` でそのまま動くかは未検証。
+3. 承認を得て、`prisma/seed.ts` を1回実行する。`npx --no-install jiti prisma/seed.ts`（`node_modules` の jiti を使い、ダウンロードしない）で動いた（2026-12-06）。`./seeds` のように拡張子を書かない import があるため、`node` でそのまま動くかは未検証。
 4. ログイン画面から、その ADMIN でログインできることを確かめる。
-5. `.env` から、パスワードの行を消す。
+5. `.env` から、パスワードの行を消す。ほかの `KATANA_INITIAL_ADMIN_*` の行も消す（1つでも残っていると、次に seed を実行したとき、必須の変数が足りないので止まる）。
 
-## 4. Phase 4：検証（案）
+## 4. Phase 4：検証
 
 - 各 Step で、追加・変更したテストファイルを、名前を指定して実行する（DB・Docker・子プロセスを使わないもの）。型検査と ESLint。
 - `npm test`（全体）と `npm run build` は、それぞれ承認を得て1回ずつ実行する。→ 実施した（2026-12-03。結果は状態の表の Phase 4 の行）。
 - 最初の ADMIN の作成（seed）は、開発用DB への書き込みなので、承認を得てから行う。
 - ブラウザでの確認には、開発用DB と開発サーバーが要る。行うかどうかと方法は、承認を得て決める。
 - 統合テスト（実DB での作成のトランザクション）は、統合テストのゲートの有効化が要るので、今回は加えない案とする。
+
+### Phase 4 の記録（2026-12-05〜2026-12-06。各操作は、ユーザーの承認を得て1回ずつ実行した）
+
+| # | 操作 | 結果 |
+|---|---|---|
+| A | Docker の状態を読む（`docker ps -a`・`docker volume ls`） | 開発用のコンテナ `katana-db` はなかった（テストDB の `katana-test-db` もなかった）。ボリューム `katana-web_postgres_data` はあった（ボリュームは全部で3つ）。5433番は空き |
+| B | 開発用DB の起動（`docker compose up -d db`） | 成功。コンテナ `katana-db`（`postgres:15`、5433番）を作って起動した。ボリュームは既存の `katana-web_postgres_data`（新しいボリュームはできていない）。`docker-compose.yml` の `version` は使われない、という警告だけ |
+| C | 読み取り専用の確認（`docker exec katana-db psql`。READ ONLY のトランザクション） | ユーザーは ADMIN 2・STORE 0、店舗は2（有効2）。`npx prisma migrate status` は Claude Code の自動の安全判定で止められ、実行されなかった。代わりに `_prisma_migrations` を読み、手元の `prisma/migrations` の8件と名前・並びが一致し、8件とも完了・取り消しなしであることを確かめた（チェックサムは比べていない） |
+| C' | 既存の ADMIN 2人を STORE に変える（ユーザーの判断。seed が ADMIN を作ることまで確かめるため） | `UPDATE "User" SET role = 'STORE' WHERE role = 'ADMIN'` を、変わった行がちょうど2行でなければ ROLLBACK する条件で実行し、2行で COMMIT した。読み直して ADMIN 0・STORE 2 |
+| D | `.env` に `KATANA_INITIAL_ADMIN_*` を書く（ユーザー） | 4つすべてに値があり、`readInitialAdminConfig` の検証に通ることを、DB に接続せずに確かめた（値は表示していない）。運営用の店舗の名前は `test1-admin-shop`。`DATABASE_URL` の接続先が `localhost:5433` の `katana` であることも確かめた |
+| E | seed の実行（`npx --no-install jiti prisma/seed.ts`。`node_modules` の jiti 2.6.1。ダウンロードなし） | 成功（終了コード0）。ログは「最初の ADMIN：運営用の店舗「test1-admin-shop」と、そこに属する ADMIN を1人作りました。」と「✅ Master data seeded.」だけ。読み直して ADMIN 1・STORE 2、店舗3（有効3）、ADMIN の所属は `test1-admin-shop`（有効） |
+| F | `.env` からパスワードの行を消す（ユーザー） | パスワードの記述がないことを、変数の名前だけで確かめた |
+| G | 開発サーバーの起動（`npm run dev`。開発用DB を使う） | `Ready in 632ms`、`http://localhost:3000`（同じネットワークの `192.168.151.15:3000` でも待ち受けた） |
+| H | ブラウザでの確認（ADMIN のパスワードを知るユーザーが操作した） | 下の8項目すべて OK（ユーザーの報告）。確認のあいだ、開発サーバーのログに、エラーにあたる行は出なかった |
+| I | 件数の確認と停止 | 読み取り専用で、ADMIN 1・STORE 3、店舗4（有効4）。開発サーバーを止めた（3000番は空き、プロセスなし）。開発用DB を `docker compose stop db` で止めた（`katana-db` は停止の状態で残り、ボリュームはそのまま。5433番は空き） |
+
+**ブラウザで確かめた8項目（すべて OK）**
+
+1. seed で作った ADMIN でログインすると `/ja/dashboard` に移り、ヘッダーに「管理」が出る。
+2. 「管理」から `/ja/dashboard/admin` に移り、「店舗の管理」のカードが出る。
+3. 店舗の一覧に、`test1-admin-shop`（有効・ユーザー1人）と、前からある店舗2つが出る。
+4. 店舗を作れる（店舗名が空ならエラー。作ると toast が出て、一覧の先頭にユーザー0人で出る）。
+5. 店舗の詳細でユーザーを作れる（一覧に「店舗（STORE）」で出る。同じメールではエラー）。
+6. 作った STORE のユーザーでログインし直すと、「管理」が出ず、`/ja/dashboard/admin` は `/ja/403` に移る。
+7. （PR #11 の確認）ログアウトした状態で `/ja/register` に案内が出て、トップとログイン画面に登録へのリンクがない。
+8. （PR #11 の確認）`/en/dashboard` からヘッダーでログアウトすると `/en/login` に移る。
+
+**開発用DB と `.env` に残ったもの**
+
+- seed で作った運営用の店舗 `test1-admin-shop` と、ADMIN 1人。
+- 確認で作った店舗1つと、STORE のユーザー1人（名前はユーザーが入力した。削除の機能はない）。
+- STORE に変えた、前の ADMIN の2人。ID は `ce22e402-f32e-4d7d-8663-4b8a7332018f`・`fc699c77-0990-43c4-9b52-570483c19c19`。元に戻すときは、承認を得て `UPDATE "User" SET role = 'ADMIN' WHERE id IN ('ce22e402-f32e-4d7d-8663-4b8a7332018f', 'fc699c77-0990-43c4-9b52-570483c19c19');` を実行する。
+- `.env` には、ユーザーが F を終えた時点で、`KATANA_INITIAL_ADMIN_EMAIL`・`_NAME`・`_SHOP_NAME` の3行が残っていた。このまま seed を実行すると、パスワードの変数が足りないので、マスタを入れる前に止まる。消すことを勧めた。
 
 ## 5. 範囲外
 
@@ -200,14 +233,13 @@
 
 ## 6. まだ確かめていないこと
 
-- 開発用DB に、今どの店舗と ADMIN がいるか。
 - D1 の案 B で、`node` から `lib/prisma.ts` を読み込めるか。
 
 ## 次のセッションで最初に行うこと
 
-（2026-12-05 更新。Phase 3 は完了。Phase 4 は `npm test`（全体）と build だけ実施。PR #11 はマージ済み）
+（2026-12-06 更新。Phase 3・Phase 4 は完了。PR #11 はマージ済み。開発用DB と開発サーバーは止めてある）
 
 1. `CLAUDE.md` と本ファイルを読む。
 2. ブランチ `feature/admin-onboarding` の HEAD と、未commit の変更がないことを確かめる。PR #12 の状態を確かめる。
-3. Phase 4（4章）の残り（seed の実行で最初の ADMIN を作ること、ブラウザでの確認）の進め方を、ユーザーと決める。どちらも開発用DB を使うので、承認が要る。
+3. PR #12 のマージを待つ。開発用DB を使うときは、承認を得て `docker compose start db` で動かす。
 4. 次の工程の候補：パスワードの変更（D4）、店舗の有効・無効の切り替え（Step 3-5）、D3 の「後に回すもの」。
