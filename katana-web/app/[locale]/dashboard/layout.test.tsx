@@ -86,6 +86,8 @@ describe("ダッシュボードのヘッダー", () => {
 
     expect(html).toContain('href="/dashboard/admin"');
     expect(html).toContain(ja.Header.admin);
+    expect(html).toContain('href="/dashboard/account"');
+    expect(html).toContain(ja.Header.account);
     expect(html).toContain("logout");
   });
 
@@ -95,5 +97,12 @@ describe("ダッシュボードのヘッダー", () => {
     expect(html).not.toContain('href="/dashboard/admin"');
     expect(html).not.toContain(ja.Header.admin);
     expect(html).toContain("logout");
+  });
+
+  it.each([true, false])("isAdmin が %s でも、アカウントへのリンクを表示する（ログインしているすべてのユーザー）", (isAdmin) => {
+    const html = renderHeader(isAdmin);
+
+    expect(html).toContain('href="/dashboard/account"');
+    expect(html).toContain(ja.Header.account);
   });
 });

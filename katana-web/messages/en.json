@@ -76,7 +76,8 @@
     "login": "Login",
     "register": "Register",
     "logout": "Logout",
-    "admin": "Administration"
+    "admin": "Administration",
+    "account": "Account"
   },
 
   "Error": {
@@ -147,13 +148,30 @@
     },
     "create": {
       "title": "Create a user",
-      "description": "New users have the Shop (STORE) role. Give the initial password to the user by another channel. Users cannot change their password yet.",
+      "description": "New users have the Shop (STORE) role. Give the initial password to the user by another channel. After logging in, users can change their password on the Account page.",
       "name": "Name",
       "email": "Email",
       "password": "Initial password",
       "passwordHint": "At least 8 characters",
       "submit": "Create",
       "submitting": "Creating..."
+    }
+  },
+
+  "Account": {
+    "title": "Account",
+    "description": "Settings for the account you are logged in with.",
+    "password": {
+      "title": "Change password",
+      "description": "Confirm your current password, then set a new one.",
+      "sessionNotice": "You stay logged in here after the change. Changing your password does not end your sessions on other browsers or devices. To end one, log out there.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "newPasswordHint": "At least 8 characters and at most 72 bytes (72 ASCII characters, or 24 Japanese characters). It must differ from your current password.",
+      "confirmPassword": "New password (again)",
+      "submit": "Change",
+      "submitting": "Changing...",
+      "success": "Your password has been changed."
     }
   }
 }
