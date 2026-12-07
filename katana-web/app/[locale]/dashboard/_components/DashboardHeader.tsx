@@ -1,6 +1,6 @@
 "use client";
 
-import { Settings } from "lucide-react";
+import { Settings, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,13 @@ export function DashboardHeader({ isAdmin }: DashboardHeaderProps) {
             </Link>
           </Button>
         )}
+        {/* 自分のアカウント（パスワードの変更）。ログインしているすべてのユーザーに出す */}
+        <Button variant="ghost" asChild className="gap-2">
+          <Link href="/dashboard/account">
+            <UserRound className="size-4" />
+            {t("account")}
+          </Link>
+        </Button>
         <LogoutButton />
       </div>
     </header>
