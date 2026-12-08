@@ -55,6 +55,7 @@
   },
 
   "Login": {
+    "passwordChanged": "Your password has been changed. Please log in with your new password.",
     "title": "Login",
     "email": "Email",
     "password": "Password",
@@ -170,7 +171,7 @@
     "password": {
       "title": "Change password",
       "description": "Confirm your current password, then set a new one.",
-      "sessionNotice": "You stay logged in here after the change. Changing your password does not end your sessions on other browsers or devices. To end one, log out there.",
+      "sessionNotice": "Changing your password logs you out on all browsers and devices, including this one. After the change, log in again with your new password.",
       "currentPassword": "Current password",
       "newPassword": "New password",
       "newPasswordHint": "At least 8 characters and at most 72 bytes (72 ASCII characters, or 24 Japanese characters). It must differ from your current password.",

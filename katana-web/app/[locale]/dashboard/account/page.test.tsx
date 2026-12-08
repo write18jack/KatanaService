@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import en from "@/messages/en.json";
 import ja from "@/messages/ja.json";
 
 const nav = vi.hoisted(() => {
@@ -75,7 +76,7 @@ beforeEach(() => {
 
 describe("アカウントの画面（/dashboard/account）", () => {
   it.each(["STORE", "ADMIN"] as const)(
-    "%s のユーザーには、パスワードの変更のフォームと、ほかのセッションの注意を表示する",
+    "%s のユーザーには、パスワードの変更のフォームと、変えるとすべての端末でログアウトする注意を表示する",
     async (role) => {
       mockedAuthContext.mockResolvedValue({ ok: true, context: { userId: "user-a1", shopId: "shop-a", role } });
 
@@ -94,6 +95,15 @@ describe("アカウントの画面（/dashboard/account）", () => {
       expect(changePassword).not.toHaveBeenCalled();
     },
   );
+
+  it("注意の文言：変えると、この端末も含めて、すべての端末でログアウトする（docs/PLAN-session-hardening.md の D4）", () => {
+    expect(ja.Account.password.sessionNotice).toBe(
+      "パスワードを変えると、このブラウザも含めて、すべてのブラウザや端末でログアウトします。変えた後は、新しいパスワードでログインし直してください。",
+    );
+    expect(en.Account.password.sessionNotice).toBe(
+      "Changing your password logs you out on all browsers and devices, including this one. After the change, log in again with your new password.",
+    );
+  });
 
   it("3つの欄は、パスワードの入力欄で、ブラウザのパスワードの保存に合う autocomplete を持ち、空で始まる", async () => {
     mockedAuthContext.mockResolvedValue({ ok: true, context: { userId: "user-a1", shopId: "shop-a", role: "STORE" } });
@@ -131,6 +141,13 @@ describe("アカウントの画面（/dashboard/account）", () => {
       expect(vi.mocked(getTranslations)).not.toHaveBeenCalled();
     },
   );
+
+  it("パスワードが変わった後のセッション（SESSION_REVOKED）なら、フォームを表示せず、ログインし直してもらう画面へ移る", async () => {
+    mockedAuthContext.mockResolvedValue({ ok: false, reason: "SESSION_REVOKED" });
+
+    await expect(AccountPage()).rejects.toMatchObject({ href: "/session-ended", locale: "ja" });
+    expect(vi.mocked(getTranslations)).not.toHaveBeenCalled();
+  });
 
   it("英語のロケールでは、英語のログイン画面へ移る", async () => {
     nav.locale = "en";

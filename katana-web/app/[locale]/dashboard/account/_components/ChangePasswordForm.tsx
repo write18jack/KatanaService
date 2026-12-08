@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -25,6 +25,8 @@ const EMPTY_VALUES: ChangePasswordInput = { currentPassword: "", newPassword: ""
 /** 本人のパスワードの変更のフォーム。認可と検証は Server Action（changePassword）の側でも必ず行う */
 export function ChangePasswordForm() {
   const t = useTranslations("Account.password");
+  // 変えた後は、ログアウトして今の言語のログイン画面へ移る（Server Action の側で移る）
+  const locale = useLocale();
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<ChangePasswordInput>({
@@ -34,7 +36,8 @@ export function ChangePasswordForm() {
 
   function onSubmit(values: ChangePasswordInput) {
     startTransition(async () => {
-      const result = await changePassword(values);
+      // 成功したときは、Server Action がログイン画面へ移すので、ふつうはここから先へ戻らない
+      const result = await changePassword(values, locale);
       if (result.error) {
         toast.error(result.error);
         return;
