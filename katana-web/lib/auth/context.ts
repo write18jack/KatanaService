@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { UserRole } from "@prisma/client";
 import { auth } from "@/auth";
+import { createPasswordFingerprint, isSamePasswordFingerprint } from "@/lib/auth/passwordFingerprint";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -13,10 +14,14 @@ export type AuthContext = {
   role: UserRole;
 };
 
-/** reason はサーバー内部の判定用。利用者への表示文言にそのまま使わない */
+/**
+ * reason はサーバー内部の判定用。利用者への表示文言にそのまま使わない。
+ * SESSION_REVOKED：パスワードが変わった（このセッションのログインより後に）か、セッションにパスワードから作った値がない
+ * （docs/PLAN-session-hardening.md の D3・D5）。
+ */
 export type AuthResult =
   | { ok: true; context: AuthContext }
-  | { ok: false; reason: "UNAUTHENTICATED" | "USER_NOT_FOUND" | "SHOP_INACTIVE" };
+  | { ok: false; reason: "UNAUTHENTICATED" | "USER_NOT_FOUND" | "SESSION_REVOKED" | "SHOP_INACTIVE" };
 
 async function resolveAuthContext(): Promise<AuthResult> {
   // JWTから信用するのは、DB照合のキーとなる user.id だけ
@@ -33,12 +38,21 @@ async function resolveAuthContext(): Promise<AuthResult> {
       id: true,
       shopId: true,
       role: true,
+      // パスワードから作った値を比べるためだけに読む。返り値には入れない
+      password: true,
       shop: { select: { isActive: true } },
     },
   });
 
   if (!user) {
     return { ok: false, reason: "USER_NOT_FOUND" };
+  }
+
+  // パスワードが変わっていたら、それより前にログインしたセッションを止める（D3）。値のないセッションも止める（D5）。
+  // 店舗の状態より先に確かめる（止めたセッションには、店舗が無効かどうかも伝えない）。
+  // AUTH_SECRET がないときの例外は捕捉しない（許可しない）
+  if (!isSamePasswordFingerprint(session?.user?.passwordFingerprint, createPasswordFingerprint(user.password))) {
+    return { ok: false, reason: "SESSION_REVOKED" };
   }
 
   // 店舗が取得できない場合も安全側に倒して拒否する

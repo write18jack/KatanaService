@@ -8,6 +8,8 @@ import { getAuthContext, type AuthContext } from "@/lib/auth/context";
  * - 未ログイン → ログイン画面
  * - 削除済みユーザー・無効店舗 → アクセス停止画面（JWTが残っていても表示できるルート。
  *   ログイン画面へ送るとproxyが /dashboard へ戻し、ループするため）
+ * - パスワードが変わった後のセッション（SESSION_REVOKED）→ ログインし直してもらう画面（アクセス停止画面と同じ理由で、
+ *   ログイン画面へは送らない。docs/PLAN-session-hardening.md の D3）
  * - DB障害などの例外は捕捉せずに伝播させる（古いJWTで表示しない・停止と誤案内しない）
  */
 export async function requireDashboardContext(): Promise<AuthContext> {
@@ -15,8 +17,12 @@ export async function requireDashboardContext(): Promise<AuthContext> {
   if (result.ok) return result.context;
 
   const locale = await getLocale();
-  if (result.reason === "UNAUTHENTICATED") {
-    return redirect({ href: "/login", locale });
+  switch (result.reason) {
+    case "UNAUTHENTICATED":
+      return redirect({ href: "/login", locale });
+    case "SESSION_REVOKED":
+      return redirect({ href: "/session-ended", locale });
+    default:
+      return redirect({ href: "/access-suspended", locale });
   }
-  return redirect({ href: "/access-suspended", locale });
 }

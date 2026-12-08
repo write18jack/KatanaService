@@ -54,11 +54,14 @@ import {
   PRODUCT_B,
   ROW_A,
   ROW_B,
+  PASSWORD_HASH_A,
   SESSION_A,
   SESSION_B,
   SHOP_A,
   SHOP_B,
+  TEST_AUTH_SECRET,
   USER_A,
+  withPasswordFingerprint,
 } from "@/lib/testing/tenantFixtures";
 import { confirmImport } from "./confirm";
 
@@ -90,11 +93,16 @@ function denyAuth(reason: "UNAUTHENTICATED" | "USER_NOT_FOUND" | "SHOP_INACTIVE"
   mockedAuthContext.mockResolvedValue({ ok: false, reason });
 }
 
-/** 実際の認可ヘルパーを通す（auth() が返すJWTと、DB上のUserだけをモックする） */
-function useRealAuthContext(jwt: unknown, dbUser: unknown) {
+/**
+ * 実際の認可ヘルパーを通す（auth() が返すJWTと、DB上のUserだけをモックする）。
+ * パスワードを変えていないセッションにする：JWT に PASSWORD_HASH_A から作った値を入れ、DB の User の password は
+ * dbUser に指定がなければ PASSWORD_HASH_A にする（違う値を指定すると、ログインの後にパスワードが変わった状態）。
+ */
+function useRealAuthContext(jwt: typeof SESSION_A, dbUser: Record<string, unknown> | null) {
+  vi.stubEnv("AUTH_SECRET", TEST_AUTH_SECRET);
   mockedAuthContext.mockImplementation(actualAuthContext.getAuthContext);
-  mockedAuth.mockResolvedValue(jwt);
-  mockedUserFindUnique.mockResolvedValue(dbUser as never);
+  mockedAuth.mockResolvedValue(withPasswordFingerprint(jwt, PASSWORD_HASH_A));
+  mockedUserFindUnique.mockResolvedValue((dbUser && { password: PASSWORD_HASH_A, ...dbUser }) as never);
 }
 const mockedJobFindUnique = vi.mocked(prisma.importJob.findUnique);
 const outerJobUpdateMany = vi.mocked(prisma.importJob.updateMany);
@@ -403,6 +411,7 @@ beforeEach(() => {
 
 afterEach(() => {
   consoleError.mockRestore();
+  vi.unstubAllEnvs();
 });
 
 describe("confirmImport: 店舗間の認可", () => {
@@ -1082,6 +1091,7 @@ describe("confirmImport: DB由来の認可コンテキスト（F-01-C）", () =>
   it.each([
     ["店舗が無効", { id: USER_A.id, shopId: SHOP_A.id, role: "ADMIN", shop: { isActive: false } }],
     ["ユーザーが削除済み", null],
+    ["パスワードが変更済み", { id: USER_A.id, shopId: SHOP_A.id, role: "ADMIN", password: "hash:changed", shop: { isActive: true } }],
   ])("実際の認可ヘルパー経由: DB上で%sなら、JWTが有効でも拒否し、ジョブを検索せず書き込まない", async (_label, dbUser) => {
     seedBothShopJobs();
     useRealAuthContext(SESSION_A, dbUser);

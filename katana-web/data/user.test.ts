@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -11,7 +11,9 @@ vi.mock("bcryptjs", () => ({
 }));
 
 import bcrypt from "bcryptjs";
+import { createPasswordFingerprint } from "@/lib/auth/passwordFingerprint";
 import { prisma } from "@/lib/prisma";
+import { TEST_AUTH_SECRET } from "@/lib/testing/tenantFixtures";
 import { getUserFromDb } from "./user";
 
 const mockedFindUnique = vi.mocked(prisma.user.findUnique);
@@ -54,13 +56,18 @@ function installDb() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubEnv("AUTH_SECRET", TEST_AUTH_SECRET);
   mockedFindUnique.mockReset();
   mockedCompare.mockReset();
   installDb();
 });
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe("getUserFromDb: 店舗の有効性（F-01-A）", () => {
-  it("1/9: 有効店舗＋正しいパスワードは認証成功し、従来どおりのフィールドだけを返す", async () => {
+  it("1/9: 有効店舗＋正しいパスワードは認証成功し、従来のフィールドと、パスワードから作った値だけを返す", async () => {
     const result = await getUserFromDb(USER_ACTIVE.email, PASSWORD);
 
     expect(result).toEqual({
@@ -69,10 +76,12 @@ describe("getUserFromDb: 店舗の有効性（F-01-A）", () => {
       email: USER_ACTIVE.email,
       role: USER_ACTIVE.role,
       shopId: USER_ACTIVE.shopId,
+      passwordFingerprint: createPasswordFingerprint(USER_ACTIVE.password),
     });
     // パスワードハッシュや店舗情報を含めない
     expect(result).not.toHaveProperty("password");
     expect(result).not.toHaveProperty("shop");
+    expect(JSON.stringify(result)).not.toContain(USER_ACTIVE.password);
     expect(mockedFindUnique).toHaveBeenCalledWith({
       where: { email: USER_ACTIVE.email },
       include: { shop: { select: { isActive: true } } },
@@ -127,6 +136,12 @@ describe("getUserFromDb: 店舗の有効性（F-01-A）", () => {
     mockedCompare.mockRejectedValueOnce(new Error("bcrypt failure"));
 
     await expect(getUserFromDb(USER_ACTIVE.email, PASSWORD)).rejects.toThrow("bcrypt failure");
+  });
+
+  it("AUTH_SECRET がなければ例外を投げ、ログインを成功させない（鍵なしで値を作らない）", async () => {
+    vi.stubEnv("AUTH_SECRET", undefined);
+
+    await expect(getUserFromDb(USER_ACTIVE.email, PASSWORD)).rejects.toThrow("AUTH_SECRET");
   });
 
   it("isActive が真偽値でない（未取得など）場合も認証成功にしない", async () => {

@@ -48,6 +48,12 @@
     "logout": "Log out"
   },
 
+  "SessionEnded": {
+    "title": "Please log in again",
+    "description": "Your password has been changed, so your sign-in on this browser has ended. Please log in again with your new password.",
+    "logout": "Log out"
+  },
+
   "Login": {
     "title": "Login",
     "email": "Email",

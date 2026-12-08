@@ -43,6 +43,8 @@ export default {
         token.shopId = user.shopId; // token に shopId を持たせる
         // ログインした時刻。iat は署名し直すたびに新しくなるので、ログインからの最長期間はこれで数える
         token.authTime = Date.now();
+        // パスワードから作った値（D3）。getAuthContext() が DB のハッシュから作り直して比べる。ここでは比べない
+        token.passwordFingerprint = user.passwordFingerprint;
         return token;
       }
       // ログインからの最長期間（docs/PLAN-session-hardening.md の D2）を過ぎた JWT と、
@@ -59,6 +61,9 @@ export default {
         session.user.role = token.role as UserRole;
         session.user.id = token.id as string; // token から session.user に id を渡す
         session.user.shopId = token.shopId as string; // token から session.user に shopId を渡す
+        // getAuthContext() は auth() の戻り値（このセッション）しか読めないので、ここで渡す。
+        // /api/auth/session で本人に見えるが、HMAC なので、パスワードもハッシュも分からない
+        session.user.passwordFingerprint = token.passwordFingerprint;
       }
       return session;
     },

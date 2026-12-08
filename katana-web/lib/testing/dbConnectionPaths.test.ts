@@ -366,7 +366,9 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // パスワードの変更の Step 3-1 で actions/account/changePassword.test.ts を追加（56 → 57）
 // パスワードの変更の Step 3-2 で app/[locale]/dashboard/account/page.test.tsx を追加（57 → 58）
 // セッションの期限の Step 3-1 で lib/auth/sessionLifetime.test.ts を追加（58 → 59）
-const EXPECTED_UNIT_TEST_COUNT = 59;
+// セッションの期限の Step 3-2 で lib/auth/passwordFingerprint.test.ts・
+// app/[locale]/dashboard/_lib/requireDashboardContext.test.ts・app/[locale]/session-ended/page.test.tsx を追加（59 → 62）
+const EXPECTED_UNIT_TEST_COUNT = 62;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;

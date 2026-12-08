@@ -67,6 +67,7 @@ describe("requireAdminPageContext", () => {
     ["NOT_ADMIN", "/ja/403"],
     ["USER_NOT_FOUND", "/ja/access-suspended"],
     ["SHOP_INACTIVE", "/ja/access-suspended"],
+    ["SESSION_REVOKED", "/ja/session-ended"],
   ] as const)("%s のときは %s へ移る", async (reason, target) => {
     expect(await redirectTargetOf({ ok: false, reason })).toBe(target);
   });

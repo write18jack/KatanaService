@@ -1,5 +1,5 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const nav = vi.hoisted(() => {
   /** redirect() は例外で処理を打ち切る。テストでは遷移先を持つ例外として観測する */
@@ -46,7 +46,18 @@ import { auth } from "@/auth";
 import { redirect } from "@/i18n/navigation";
 import { getAuthContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
-import { PRODUCT_A, PRODUCT_B, SESSION_A, SESSION_B, SHOP_A, SHOP_B, USER_A } from "@/lib/testing/tenantFixtures";
+import {
+  PASSWORD_HASH_A,
+  PRODUCT_A,
+  PRODUCT_B,
+  SESSION_A,
+  SESSION_B,
+  SHOP_A,
+  SHOP_B,
+  TEST_AUTH_SECRET,
+  USER_A,
+  withPasswordFingerprint,
+} from "@/lib/testing/tenantFixtures";
 import ProductTable from "./_components/ProductTable";
 import ProductsPage from "./page";
 
@@ -71,11 +82,16 @@ function denyAuth(reason: "UNAUTHENTICATED" | "USER_NOT_FOUND" | "SHOP_INACTIVE"
   mockedAuthContext.mockResolvedValue({ ok: false, reason });
 }
 
-/** 実際の認可ヘルパーを通す（auth() が返すJWTと、DB上のUserだけをモックする） */
-function useRealAuthContext(jwt: unknown, dbUser: unknown) {
+/**
+ * 実際の認可ヘルパーを通す（auth() が返すJWTと、DB上のUserだけをモックする）。
+ * パスワードを変えていないセッションにする：JWT に PASSWORD_HASH_A から作った値を入れ、DB の User の password は
+ * dbUser に指定がなければ PASSWORD_HASH_A にする（違う値を指定すると、ログインの後にパスワードが変わった状態）。
+ */
+function useRealAuthContext(jwt: typeof SESSION_A, dbUser: Record<string, unknown> | null) {
+  vi.stubEnv("AUTH_SECRET", TEST_AUTH_SECRET);
   mockedAuthContext.mockImplementation(actualAuthContext.getAuthContext);
-  mockedAuth.mockResolvedValue(jwt);
-  mockedUserFindUnique.mockResolvedValue(dbUser as never);
+  mockedAuth.mockResolvedValue(withPasswordFingerprint(jwt, PASSWORD_HASH_A));
+  mockedUserFindUnique.mockResolvedValue((dbUser && { password: PASSWORD_HASH_A, ...dbUser }) as never);
 }
 
 /** ページが redirect() した遷移先（/{locale}{href}） */
@@ -123,6 +139,10 @@ beforeEach(() => {
     ALL_PRODUCTS.filter((p) => !args?.where?.shopId || p.shopId === args.where.shopId).map(
       ({ id, productCode, title, price, status }) => ({ id, productCode, title, price, status }),
     )) as never);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("商品一覧ページ: 店舗間の認可", () => {
@@ -210,6 +230,14 @@ describe("商品一覧ページ: DB由来の認可（F-01-D）", () => {
     useRealAuthContext(SESSION_A, dbUser);
 
     await expect(redirectTarget(renderedProducts())).resolves.toBe("/ja/access-suspended");
+
+    expect(mockedFindMany).not.toHaveBeenCalled();
+  });
+
+  it("実際の認可ヘルパー経由: ログインの後にDB上のパスワードが変わっていれば、商品を取得せず、ログインし直してもらう画面へ遷移する", async () => {
+    useRealAuthContext(SESSION_A, { id: USER_A.id, shopId: SHOP_A.id, role: "ADMIN", password: "hash:changed", shop: { isActive: true } });
+
+    await expect(redirectTarget(renderedProducts())).resolves.toBe("/ja/session-ended");
 
     expect(mockedFindMany).not.toHaveBeenCalled();
   });
