@@ -24,5 +24,7 @@ declare module "next-auth/jwt" {
     id: string;
     role: UserRole;
     shopId: string;
+    /** ログインした時刻（ミリ秒）。ログインからの最長期間に使う。この変更の前に発行された JWT にはない */
+    authTime?: number;
   }
 }
