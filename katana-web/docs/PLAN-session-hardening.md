@@ -10,7 +10,7 @@
 | Phase 1：読み取り専用の調査 | **実施済み**（2026-12-08。結果は1章。コードと `node_modules` を読んだだけで、DB・Docker・開発サーバーは使っていない） |
 | Phase 2：方針の決定 | **決定**（2026-12-08。ユーザーが D0〜D5 をすべて「おすすめ」に決めた） |
 | Phase 3：実装 | **完了**（2026-12-08。ブランチ `feature/session-hardening`）。Step 3-1（ログインからの最長期間。`df03738`）・Step 3-2（パスワードの変更で、セッションを止める。`17eeee2`）・Step 3-3（パスワードを変えた後。`968d4ed`）・Step 3-4（文書の更新。本ファイルを加えた commit）。Step ごとに commit を分けた（ユーザーの指示）。各 Step で、名前を指定したテスト・型検査・ESLint を行った。記録は3章 |
-| Phase 4：検証 | 未着手 |
+| Phase 4：検証 | **実施中**（2026-12-08）。`npm test`（全体）は成功（63 ファイル・2,537 件。終了コード0）。`npm run build` は成功（終了コード0。`/[locale]/session-ended` とログイン画面を含む全ルートをビルド。ダミーの `DATABASE_URL`・`AUTH_SECRET` で実行し、DB に接続しないことも確かめた）。ブラウザでの確認は、まだ。記録は4章の「Phase 4 の記録」 |
 
 本ファイルでは、確認できた事実だけを「確認済み」と書く。実行して確かめていない事項は「未検証」と書く。
 
@@ -211,6 +211,24 @@
   6. （Step 3-4 で追記）ADMIN のほかのブラウザで、管理者の画面（`/dashboard/admin`）を開いていても、パスワードを変えた後の次の操作で `/session-ended` へ移る。
 - （Step 3-4 で追記）`npm run build` では、ログイン画面（`useSearchParams` を使う案内を `Suspense` で囲んだ）と `/session-ended` を含めてビルドできることを確かめる。
 
+### Phase 4 の記録（2026-12-08〜。各操作は、ユーザーの承認を得て1回ずつ実行する）
+
+- **`npm test`（全体。2026-12-08。ユーザーの承認を得て1回）：** HEAD `1548294`（未commit の変更なし）。
+  - 事前の確認：`package.json` の `test` は `vitest run`（`vitest.config.ts`。`*.integration.test.*` を除く）。`npx vitest list --filesOnly` で、63 ファイル・`*.integration.test.*` 0 件を確かめた（`lib/testing/dbConnectionPaths.test.ts` の `EXPECTED_UNIT_TEST_COUNT` と一致。Git で追跡しているテストファイルの一覧とも一致）。
+  - 実行：2026-12-08T04:22:31Z〜04:22:34Z。**終了コード0。63 ファイル・2,537 件が成功**（失敗・スキップなし）。
+  - 件数：PR #13 の時点（`b614c3a`。58 ファイル・2,442 件。`docs/PLAN-password-change.md`）から、5 ファイル・95 件増えた。この工程で加えた件数と一致する：新しい5ファイルの62件（`sessionLifetime.test.ts` 17・`passwordFingerprint.test.ts` 18・`requireDashboardContext.test.ts` 7・`session-ended/page.test.tsx` 11・`PasswordChangedNotice.test.tsx` 9）と、変えたテストで増えた33件（`lib/auth/context.test.ts` +13・`changePassword.test.ts` +12・`account/page.test.tsx` +2・`data/user.test.ts`・`requireAdminPageContext.test.ts`・`products/page.test.tsx`・`markSold.test.ts`・`validate.test.ts`・`confirm.test.ts` が +1 ずつ）。
+  - 出力（16行）に、接続の失敗を示す語・接続 URL・`AUTH_SECRET` の値は0件。Vite の設定の読み込みについての注意（`configLoader: 'native'`）が出たが、名前を指定した実行でも出ていたもので、エラーではない。
+  - DB・Docker・開発サーバーは使っていない。
+- **`npm run build`（2026-12-08。ユーザーの承認を得て1回）：** HEAD `1548294`（未commit の変更は、本ファイルの `npm test` の記録だけ）。やり方は `docs/PLAN-test-db-isolation.md` の Step 4-11（R13）と同じにした（パスワードの変更・管理者の機能の工程では、環境変数を指定せずに実行し、DB に接続したかどうかは確かめていなかった）。
+  - 実行の前：Git で管理している `tsconfig.json` と、Git の対象外の `next-env.d.ts` のハッシュを記録した。5432・5433・5434番の待ち受けは0件（開発用DB もテストDB も動いていない）。シェルに `KATANA_DB_TARGET` はなかった。
+  - 実行：`npm run build`（`next build`）を1回（2026-12-08T05:10:03Z〜05:10:13Z）。環境変数は、`DATABASE_URL` を接続できないダミー（`127.0.0.1:9` のポート。パスワードなし）、`AUTH_SECRET` を実行のときに作ったダミー、`NEXT_TELEMETRY_DISABLED=1` にし、`KATANA_DB_TARGET` は外した。Next は `.env.local`・`.env` も読む（表示「Environments: .env.local, .env」）が、シェルで渡した値が優先されるので、本物の `DATABASE_URL`・`AUTH_SECRET` は使われない。Docker のコマンドは実行していない。
+  - 結果：**終了コード0。** Next.js 16.0.10（Turbopack）。コンパイル（約2.0秒）・TypeScript の検査・ページのデータの収集・静的なページの生成（3ページ）が成功した。ルートは、`/_not-found` だけが静的で、ほかはすべて動的（ƒ。リクエストのときに描画する）。この工程で足した `/[locale]/session-ended` と、案内を足した `/[locale]/login` も含まれる。Proxy（Middleware）もビルドされた。
+  - ログイン画面の `useSearchParams`：`Suspense` の境界についての警告・エラーは0件（Step 3-3 で `Suspense` で囲んだ。ログイン画面は動的なので、囲まなくても今は警告にならなかった可能性がある。未検証）。
+  - DB に接続しないことの根拠：出力（58行）に、接続の失敗を示す語（`ECONNREFUSED`・`P1001`・`Can't reach database`・`DriverAdapterError`・`PrismaClientInitializationError`・`127.0.0.1:9`・`connection refused`）は0件、DB のガードのエラーコード（`TARGET_INVALID`・`TEST_ENV_MISSING`・`DATABASE_URL_MISMATCH`）は0件、接続 URL・`AUTH_SECRET` の値は0件。接続しようとすれば、ダミーの接続先のために失敗し、エラーが出るはず。
+  - 警告：`baseline-browser-mapping` のデータが古いという警告が17回出た（前の工程と同じ。パッケージの更新の案内で、build の結果には関係しない。パッケージは更新していない）。ほかのエラー・警告は0件。
+  - 実行の後：Git の状態は実行の前と同じ（本ファイルの変更だけ）。`tsconfig.json` のハッシュは同じ。5432・5433・5434番の待ち受けは0件のまま。
+  - `next-env.d.ts`（Git の対象外。Next.js が作るファイル）は、ハッシュが変わった。今の中身は `./.next/types/routes.d.ts` を読み込む形。前の中身は残していないので確かめていないが、Next.js 16 は `next dev` と `next build` で参照先を書き分けるので、前回の開発サーバー（パスワードの変更の工程の Phase 4）の版から、build の版に書き換わったと考えている（未検証）。開発サーバーを起動すれば、また書き換わる。
+
 ## 5. 範囲外
 
 - DB にセッションを保存する方式（Credentials では使えない。1-1）。
@@ -226,7 +244,7 @@
 - 本番の環境があるかどうか。D5 の影響（全員が1回ログインし直す）は、本番の環境があるときに大きくなる。
 - `AUTH_SECRET` を変えると、すべてのセッションが無効になる（JWE の鍵なので）。D3 の案 A の値も変わるが、どちらにしてもログインし直すので、影響は同じと考えている（未検証）。
 - （Step 3-4 で追記）ブラウザでの動き：パスワードの変更から、Server Action の `signOut` でログイン画面へ移ること、ログイン画面の案内、`/session-ended` の表示とログアウト。Step 3-2・3-3 では、テスト（モック）とサーバーで描いた HTML だけで確かめた（Phase 4 の項目2・6）。
-- （Step 3-4 で追記）`npm run build` は、この工程ではまだ行っていない（Phase 4）。
+- （Step 3-4 で追記）`npm run build` は、この工程ではまだ行っていない（Phase 4）。→ 2026-12-08：成功した（4章の「Phase 4 の記録」）。
 
 ## 次のセッションで最初に行うこと
 
@@ -235,4 +253,4 @@
 1. `CLAUDE.md` と本ファイルを読む。
 2. ブランチ `feature/session-hardening` の HEAD（本ファイルを加えた docs の commit。その前が `968d4ed`・`17eeee2`・`df03738`）と、未commit の変更がないことを確かめる。2026-12-08 の時点で、この4件の commit は push していない。
 3. push と PR は、ユーザーの指示があるまで行わない（CLAUDE.md）。
-4. Phase 4（検証。4章）を進める。`npm test`（全体）・`npm run build`・ブラウザでの確認（開発用DB と開発サーバーが要る）は、それぞれ承認を得て1回ずつ行う。
+4. Phase 4（検証。4章）を進める。`npm test`（全体）と `npm run build` は済み（2026-12-08。4章の「Phase 4 の記録」。この記録は、まだ commit していない）。次はブラウザでの確認（開発用DB と開発サーバーが要る）。行うかどうかと方法は承認を得て決め、操作ごとに承認を得る。
