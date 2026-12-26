@@ -29,9 +29,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { LoginForm, loginSchema } from "@/types/login-form";
 import { credentialsLogin } from "@/actions/auth/login";
 import { FormError } from "@/components/form-error";
-import { useState, useTransition } from "react";
+import { Suspense, useState, useTransition } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { PasswordChangedNotice } from "./_components/PasswordChangedNotice";
 
 const Page: NextPage = () => {
   const t = useTranslations("Login");
@@ -86,6 +87,10 @@ const Page: NextPage = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                {/* パスワードを変えた後に移ってきたときの案内。useSearchParams を使うので Suspense で囲む */}
+                <Suspense fallback={null}>
+                  <PasswordChangedNotice />
+                </Suspense>
                 <FormField
                   control={form.control}
                   name="email"

@@ -8,6 +8,7 @@ import { getAdminContext, type AuthContext } from "@/lib/auth/context";
  * proxy.ts の /dashboard/admin の振り分けは JWT の値なので、認可の根拠にしない。
  * - 未ログイン → ログイン画面
  * - 削除済みユーザー・無効店舗 → アクセス停止画面（requireDashboardContext と同じ）
+ * - パスワードが変わった後のセッション（SESSION_REVOKED）→ ログインし直してもらう画面（requireDashboardContext と同じ）
  * - ADMIN でない → /403
  * - DB 障害などの例外は捕捉せずに伝播させる（古い JWT の値で表示しない）
  */
@@ -21,6 +22,8 @@ export async function requireAdminPageContext(): Promise<AuthContext> {
       return redirect({ href: "/login", locale });
     case "NOT_ADMIN":
       return redirect({ href: "/403", locale });
+    case "SESSION_REVOKED":
+      return redirect({ href: "/session-ended", locale });
     default:
       return redirect({ href: "/access-suspended", locale });
   }

@@ -1,3 +1,5 @@
+import { createPasswordFingerprint } from "@/lib/auth/passwordFingerprint";
+
 /**
  * 店舗間認可テスト専用のモックデータ（2店舗）。
  * 実DBのID・認証情報は使わない。本体コードからは参照しない。
@@ -19,6 +21,20 @@ export function sessionOf(user: typeof USER_A | typeof USER_B) {
 
 export const SESSION_A = sessionOf(USER_A);
 export const SESSION_B = sessionOf(USER_B);
+
+/** 単体テストで使う AUTH_SECRET（パスワードから作る値の鍵）。本物の値ではない。vi.stubEnv で設定して使う */
+export const TEST_AUTH_SECRET = "unit-test-auth-secret-not-a-real-secret";
+
+/** DB の User.password の代わり（形だけで、bcrypt のハッシュではない） */
+export const PASSWORD_HASH_A = "hash:user-avocado-password";
+
+/**
+ * ログインのときに入る、パスワードから作った値（lib/auth/passwordFingerprint.ts）を足したセッション。
+ * 実際の認可ヘルパー（getAuthContext）を通すテスト用。AUTH_SECRET を設定してから呼ぶ（設定がなければ例外）。
+ */
+export function withPasswordFingerprint<T extends { user: object }>(session: T, passwordHash: string) {
+  return { ...session, user: { ...session.user, passwordFingerprint: createPasswordFingerprint(passwordHash) } };
+}
 
 export const PRODUCT_A = { id: "product-avocado-001", shopId: SHOP_A.id, productCode: "TEST-001" } as const;
 export const PRODUCT_B = { id: "product-hikouyoku-001", shopId: SHOP_B.id, productCode: "TEST-001" } as const;
