@@ -148,10 +148,11 @@ describe("商品の詳細（/dashboard/products/[productId]）", () => {
     expect(html).toContain(ja.ProductDetail.history.actions.IMPORT);
     expect(html).toContain(ja.ProductDetail.history.unknownUser);
     expect(html).toContain('data-testid="mark-sold" data-product-id="product-1"');
+    expect(html).toContain('href="/dashboard/products/product-1/edit"');
     expect(html).not.toContain(ja.ProductDetail.fields.soldAt);
   });
 
-  it("販売済みの商品：販売日時を出し、「販売済みにする」は出さない", async () => {
+  it("販売済みの商品：販売日時を出し、「編集」と「販売済みにする」は出さない", async () => {
     mockedGetDetail.mockResolvedValue({ ...PRODUCT, status: "SOLD", soldAt: new Date("2026-12-03T01:02:00Z") });
 
     const html = await renderHtml();
@@ -160,6 +161,7 @@ describe("商品の詳細（/dashboard/products/[productId]）", () => {
     expect(html).toContain(ja.ProductDetail.fields.soldAt);
     expect(html).toContain("2026/12/03 10:02");
     expect(html).not.toContain("mark-sold");
+    expect(html).not.toContain("/edit");
   });
 
   it("履歴がなければ、その旨を表示する", async () => {

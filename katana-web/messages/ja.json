@@ -199,6 +199,7 @@
 
   "ProductDetail": {
     "backToProducts": "商品一覧へ戻る",
+    "edit": "編集",
     "productInfo": "商品の情報",
     "notSet": "未設定",
     "latest": "新しい順に最大{count}件",
@@ -250,6 +251,10 @@
     "description": "商品の登録・編集を行います。",
     "create": "商品登録",
     "import": "Excel/CSV取込",
+    "actions": {
+      "detail": "{code} の詳細",
+      "edit": "{code} を編集"
+    },
     "empty": {
       "title": "商品が登録されていません",
       "description": "商品を登録するとここに一覧表示されます。"
@@ -265,7 +270,13 @@
     "select": "選んでください",
     "notSet": "未設定",
     "create": "登録する",
-    "submitting": "登録中...",
+    "editTitle": "商品の編集",
+    "editDescription": "変更した内容は、変更の履歴に残ります。価格を変えると、価格の履歴にも残ります。",
+    "productCodeLocked": "管理番号は変えられません。",
+    "save": "保存する",
+    "updated": "商品を更新しました。",
+    "unchanged": "変更はありませんでした。",
+    "submitting": "保存中...",
     "cancel": "キャンセル",
     "created": "商品を登録しました。"
   }

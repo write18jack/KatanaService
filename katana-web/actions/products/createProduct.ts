@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
 import { createProductSchema, toProductData } from "@/actions/validation/product-schema";
 import { getAuthContext } from "@/lib/auth/context";
 import { getMarketFilterMasters } from "@/lib/dashboard/marketFilterMasters";
-import { MARKET_FILTER_FIELDS } from "@/lib/dashboard/marketFilters";
 import { prisma } from "@/lib/prisma";
 import { shouldRecordPriceChange } from "@/lib/product-import/priceHistory";
+import { findMasterError } from "@/lib/products/masters";
 import { toProductSnapshot } from "@/lib/products/snapshot";
 
 export type CreateProductResult = { productId: string; error?: undefined } | { error: string };
@@ -35,12 +35,9 @@ export async function createProduct(values: unknown): Promise<CreateProductResul
   const { productCode, ...rest } = parsed.data;
   const data = toProductData(rest);
 
-  const masters = await getMarketFilterMasters();
-  const invalidMaster = MARKET_FILTER_FIELDS.find(
-    ({ key }) => data[key] !== null && !masters[key].some((option) => option.id === data[key]),
-  );
-  if (invalidMaster) {
-    return { error: `${invalidMaster.label}の選択が正しくありません。画面を読み直して、選び直してください。` };
+  const masterError = findMasterError(data, await getMarketFilterMasters());
+  if (masterError) {
+    return { error: masterError };
   }
 
   let productId: string;

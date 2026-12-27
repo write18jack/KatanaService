@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Pencil } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
@@ -66,11 +66,19 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
             <ProductStatusBadge status={product.status} />
           </div>
           {product.status === "ACTIVE" && (
-            <MarkSoldDialog
-              productId={product.id}
-              productCode={product.productCode}
-              productTitle={product.title}
-            />
+            <div className="flex flex-wrap gap-2">
+              <Button asChild>
+                <Link href={`/dashboard/products/${product.id}/edit`}>
+                  <Pencil className="h-4 w-4" />
+                  {t("edit")}
+                </Link>
+              </Button>
+              <MarkSoldDialog
+                productId={product.id}
+                productCode={product.productCode}
+                productTitle={product.title}
+              />
+            </div>
           )}
         </div>
       </div>

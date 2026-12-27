@@ -7,9 +7,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import { createProduct } from "@/actions/products/createProduct";
+import { updateProduct } from "@/actions/products/updateProduct";
 import { createProductSchema, type ProductFormValues } from "@/actions/validation/product-schema";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -49,10 +50,12 @@ type TextFieldKey = "productCode" | "title" | "price" | "bladeLength" | "curvatu
 
 type ProductFormProps = {
   masters: MarketFilterMasterOptions;
+  /** 編集する商品。登録のときは渡さない。updatedAt は、ほかの操作と重なったことを見つけるために送り返す */
+  product?: { id: string; updatedAt: string; values: ProductFormValues };
 };
 
-/** 商品の登録のフォーム。認可と検証は Server Action（createProduct）の側でも必ず行う */
-export function ProductForm({ masters }: ProductFormProps) {
+/** 商品の登録と編集のフォーム。認可と検証は Server Action（createProduct・updateProduct）の側でも必ず行う */
+export function ProductForm({ masters, product }: ProductFormProps) {
   const t = useTranslations("ProductForm");
   const tField = useTranslations("ProductDetail.fields");
   const router = useRouter();
@@ -60,24 +63,32 @@ export function ProductForm({ masters }: ProductFormProps) {
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(createProductSchema),
-    defaultValues: EMPTY_VALUES,
+    defaultValues: product?.values ?? EMPTY_VALUES,
   });
 
   function onSubmit(values: ProductFormValues) {
     startTransition(async () => {
-      const result = await createProduct(values);
+      const result = product
+        ? await updateProduct(product.id, product.updatedAt, values)
+        : { ...(await createProduct(values)), unchanged: false };
       if (result.error !== undefined) {
         toast.error(result.error);
         return;
       }
-      toast.success(t("created"));
+      if (result.unchanged) toast.info(t("unchanged"));
+      else toast.success(product ? t("updated") : t("created"));
       router.push(`/dashboard/products/${result.productId}`);
     });
   }
 
   const textField = (
     name: TextFieldKey,
-    { required = false, unit, inputMode }: { required?: boolean; unit?: string; inputMode?: "numeric" | "decimal" } = {},
+    {
+      required = false,
+      unit,
+      inputMode,
+      readOnlyHint,
+    }: { required?: boolean; unit?: string; inputMode?: "numeric" | "decimal"; readOnlyHint?: string } = {},
   ) => {
     const label = unit ? t("labelWithUnit", { label: tField(name), unit }) : tField(name);
     return (
@@ -88,8 +99,15 @@ export function ProductForm({ masters }: ProductFormProps) {
           <FormItem className="content-start">
             <FormLabel>{required ? t("requiredLabel", { label }) : label}</FormLabel>
             <FormControl>
-              <Input {...field} disabled={isPending} autoComplete="off" inputMode={inputMode} />
+              <Input
+                {...field}
+                disabled={isPending}
+                readOnly={readOnlyHint !== undefined}
+                autoComplete="off"
+                inputMode={inputMode}
+              />
             </FormControl>
+            {readOnlyHint && <FormDescription>{readOnlyHint}</FormDescription>}
             <FormMessage />
           </FormItem>
         )}
@@ -100,7 +118,7 @@ export function ProductForm({ masters }: ProductFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2">
-        {textField("productCode", { required: true })}
+        {textField("productCode", product ? { readOnlyHint: t("productCodeLocked") } : { required: true })}
         {textField("title", { required: true })}
         {textField("price", { unit: t("yen"), inputMode: "numeric" })}
         {MASTER_FIELDS.map(({ key, label, required }) => (
@@ -139,10 +157,10 @@ export function ProductForm({ masters }: ProductFormProps) {
         {textField("curvature", { unit: "cm", inputMode: "decimal" })}
         <div className="flex gap-3 sm:col-span-2">
           <Button type="submit" disabled={isPending}>
-            {isPending ? t("submitting") : t("create")}
+            {isPending ? t("submitting") : product ? t("save") : t("create")}
           </Button>
           <Button type="button" variant="outline" asChild>
-            <Link href="/dashboard/products">{t("cancel")}</Link>
+            <Link href={product ? `/dashboard/products/${product.id}` : "/dashboard/products"}>{t("cancel")}</Link>
           </Button>
         </div>
       </form>

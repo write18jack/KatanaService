@@ -199,6 +199,7 @@
 
   "ProductDetail": {
     "backToProducts": "Back to products",
+    "edit": "Edit",
     "productInfo": "Product information",
     "notSet": "Not set",
     "latest": "Newest first, up to {count}",
@@ -250,6 +251,10 @@
     "description": "Register and edit your products.",
     "create": "Add product",
     "import": "Excel/CSV import",
+    "actions": {
+      "detail": "Details of {code}",
+      "edit": "Edit {code}"
+    },
     "empty": {
       "title": "No products yet",
       "description": "Products you add will be listed here."
@@ -265,7 +270,13 @@
     "select": "Select",
     "notSet": "Not set",
     "create": "Add",
-    "submitting": "Adding...",
+    "editTitle": "Edit product",
+    "editDescription": "Your changes are recorded in the change history. Price changes are also recorded in the price history.",
+    "productCodeLocked": "The product code cannot be changed.",
+    "save": "Save",
+    "updated": "The product has been updated.",
+    "unchanged": "There were no changes.",
+    "submitting": "Saving...",
     "cancel": "Cancel",
     "created": "The product has been added."
   }

@@ -66,6 +66,9 @@ export const createProductSchema = z.object({
   curvature: centimeters("反り", CURVATURE_MAX, true),
 });
 
+/** 画面から商品を編集するときの入力。管理番号は受け取らない（変えられない） */
+export const updateProductSchema = createProductSchema.omit({ productCode: true });
+
 export type ProductFormValues = z.infer<typeof createProductSchema>;
 
 const numberOrNull = (value: string) => {

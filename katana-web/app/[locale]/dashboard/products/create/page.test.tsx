@@ -39,6 +39,7 @@ vi.mock("@/lib/auth/context", () => ({ getAuthContext: vi.fn() }));
 vi.mock("@/lib/dashboard/marketFilterMasters", () => ({ getMarketFilterMasters: vi.fn() }));
 // フォームが呼ぶ Server Action（DB に触れる）を置き換える。そのものは createProduct.test.ts で検証する
 vi.mock("@/actions/products/createProduct", () => ({ createProduct: vi.fn() }));
+vi.mock("@/actions/products/updateProduct", () => ({ updateProduct: vi.fn() }));
 
 import { createProduct } from "@/actions/products/createProduct";
 import { getAuthContext } from "@/lib/auth/context";
