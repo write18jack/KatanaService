@@ -42,8 +42,8 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     [t("fields.rank"), product.rank],
     [t("fields.period"), product.period],
     [t("fields.province"), product.province],
-    [t("fields.bladeLength"), product.bladeLength === null ? null : String(product.bladeLength)],
-    [t("fields.curvature"), product.curvature === null ? null : String(product.curvature)],
+    [t("fields.bladeLength"), product.bladeLength === null ? null : `${product.bladeLength} cm`],
+    [t("fields.curvature"), product.curvature === null ? null : `${product.curvature} cm`],
     [t("fields.listedAt"), formatJstDateTime(product.listedAt)],
     [t("fields.updatedAt"), formatJstDateTime(product.updatedAt)],
   ];

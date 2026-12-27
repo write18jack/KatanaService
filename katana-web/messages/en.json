@@ -204,13 +204,14 @@
     "latest": "Newest first, up to {count}",
     "fields": {
       "productCode": "Product code",
+      "title": "Name",
       "price": "Price",
       "category": "Category",
       "swordEra": "Sword era",
       "maker": "Maker",
       "appraiser": "Appraiser",
       "grade": "Grade",
-      "rank": "Rank",
+      "rank": "Condition",
       "period": "Period",
       "province": "Province",
       "bladeLength": "Blade length",
@@ -242,5 +243,30 @@
         "STATUS_CHANGE": "Status change"
       }
     }
+  },
+
+  "Products": {
+    "title": "Products",
+    "description": "Register and edit your products.",
+    "create": "Add product",
+    "import": "Excel/CSV import",
+    "empty": {
+      "title": "No products yet",
+      "description": "Products you add will be listed here."
+    }
+  },
+
+  "ProductForm": {
+    "createTitle": "Add product",
+    "createDescription": "Add one product to your shop. It will be listed as for sale.",
+    "requiredLabel": "{label} (required)",
+    "labelWithUnit": "{label} ({unit})",
+    "yen": "JPY",
+    "select": "Select",
+    "notSet": "Not set",
+    "create": "Add",
+    "submitting": "Adding...",
+    "cancel": "Cancel",
+    "created": "The product has been added."
   }
 }

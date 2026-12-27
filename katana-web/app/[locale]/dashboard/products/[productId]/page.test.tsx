@@ -136,11 +136,11 @@ describe("商品の詳細（/dashboard/products/[productId]）", () => {
   it("販売中の商品：項目・価格の履歴・変更の履歴と、「販売済みにする」を表示する", async () => {
     const html = await renderHtml();
 
-    for (const text of ["無銘 古備前", "A-001", "重要刀剣", "備前", "70.5", ja.ProductStatus.ACTIVE, ja.ProductDetail.notSet]) {
+    for (const text of ["無銘 古備前", "A-001", "重要刀剣", "備前", "70.5 cm", ja.ProductStatus.ACTIVE, ja.ProductDetail.notSet]) {
       expect(html).toContain(text);
     }
     // 反りの 0 は、未設定ではなく 0 と出す
-    expect(html).toContain('反り</dt><dd class="break-all">0</dd>');
+    expect(html).toContain('反り</dt><dd class="break-all">0 cm</dd>');
     expect(html).toContain("¥1,500,000</td><td");
     expect(html).toContain("2026/12/02 10:02");
     expect(html).toContain(ja.ProductDetail.history.actions.UPDATE);

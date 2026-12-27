@@ -204,13 +204,14 @@
     "latest": "新しい順に最大{count}件",
     "fields": {
       "productCode": "管理番号",
+      "title": "品名",
       "price": "価格",
       "category": "種類",
       "swordEra": "区分",
       "maker": "作者・刀匠",
       "appraiser": "鑑定者",
       "grade": "格付け",
-      "rank": "ランク",
+      "rank": "保存状態",
       "period": "製作年代",
       "province": "製作場所",
       "bladeLength": "刃長",
@@ -242,5 +243,30 @@
         "STATUS_CHANGE": "状態の変更"
       }
     }
+  },
+
+  "Products": {
+    "title": "商品一覧",
+    "description": "商品の登録・編集を行います。",
+    "create": "商品登録",
+    "import": "Excel/CSV取込",
+    "empty": {
+      "title": "商品が登録されていません",
+      "description": "商品を登録するとここに一覧表示されます。"
+    }
+  },
+
+  "ProductForm": {
+    "createTitle": "商品登録",
+    "createDescription": "自店の商品を1件登録します。登録した商品は「販売中」になります。",
+    "requiredLabel": "{label}（必須）",
+    "labelWithUnit": "{label}（{unit}）",
+    "yen": "円",
+    "select": "選んでください",
+    "notSet": "未設定",
+    "create": "登録する",
+    "submitting": "登録中...",
+    "cancel": "キャンセル",
+    "created": "商品を登録しました。"
   }
 }
