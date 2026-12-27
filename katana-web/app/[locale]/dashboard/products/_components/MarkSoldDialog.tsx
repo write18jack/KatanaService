@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
@@ -29,6 +30,7 @@ export default function MarkSoldDialog({
   productCode,
   productTitle,
 }: MarkSoldDialogProps) {
+  const t = useTranslations("MarkSold");
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -40,7 +42,7 @@ export default function MarkSoldDialog({
         toast.error(result.error);
         return;
       }
-      toast.success(result.success ?? "商品を販売済みにしました。");
+      toast.success(t("success"));
       setOpen(false);
       router.refresh();
     });
@@ -49,25 +51,25 @@ export default function MarkSoldDialog({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="outline">販売済みにする</Button>
+        <Button variant="outline">{t("submit")}</Button>
       </AlertDialogTrigger>
 
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>この商品を販売済みにしますか？</AlertDialogTitle>
+          <AlertDialogTitle>{t("title")}</AlertDialogTitle>
 
           <AlertDialogDescription>
-            商品コード: {productCode}
+            {t("productCode", { value: productCode })}
             <br />
-            品名: {productTitle}
+            {t("productTitle", { value: productTitle })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>キャンセル</AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>{t("cancel")}</AlertDialogCancel>
 
           <AlertDialogAction onClick={handleConfirm} disabled={isPending}>
-            {isPending ? "処理中..." : "販売済みにする"}
+            {isPending ? t("submitting") : t("submit")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

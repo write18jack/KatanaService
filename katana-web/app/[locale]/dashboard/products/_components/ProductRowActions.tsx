@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { ProductStatus } from "@prisma/client";
+import type { ProductStatus } from "@prisma/client";
 import { Eye, Pencil } from "lucide-react";
 
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import MarkSoldDialog from "./MarkSoldDialog";
 

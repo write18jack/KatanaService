@@ -370,7 +370,9 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // app/[locale]/dashboard/_lib/requireDashboardContext.test.ts・app/[locale]/session-ended/page.test.tsx を追加（59 → 62）
 // セッションの期限の Step 3-3 で app/[locale]/login/_components/PasswordChangedNotice.test.tsx を追加（62 → 63）
 // 商品管理の Step 3-1 で lib/product-import/validateRow.test.ts を追加（63 → 64）
-const EXPECTED_UNIT_TEST_COUNT = 64;
+// 商品管理の Step 3-2 で lib/products/detail.test.ts と
+// app/[locale]/dashboard/products/[productId]/page.test.tsx を追加（64 → 66）
+const EXPECTED_UNIT_TEST_COUNT = 66;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;

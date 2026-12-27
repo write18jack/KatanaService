@@ -180,5 +180,67 @@
       "submitting": "変更中...",
       "success": "パスワードを変更しました。"
     }
+  },
+
+  "ProductStatus": {
+    "ACTIVE": "販売中",
+    "SOLD": "売約済"
+  },
+
+  "MarkSold": {
+    "title": "この商品を販売済みにしますか？",
+    "productCode": "商品コード: {value}",
+    "productTitle": "品名: {value}",
+    "cancel": "キャンセル",
+    "submit": "販売済みにする",
+    "submitting": "処理中...",
+    "success": "商品を販売済みにしました。"
+  },
+
+  "ProductDetail": {
+    "backToProducts": "商品一覧へ戻る",
+    "productInfo": "商品の情報",
+    "notSet": "未設定",
+    "latest": "新しい順に最大{count}件",
+    "fields": {
+      "productCode": "管理番号",
+      "price": "価格",
+      "category": "種類",
+      "swordEra": "区分",
+      "maker": "作者・刀匠",
+      "appraiser": "鑑定者",
+      "grade": "格付け",
+      "rank": "ランク",
+      "period": "製作年代",
+      "province": "製作場所",
+      "bladeLength": "刃長",
+      "curvature": "反り",
+      "listedAt": "掲載日時",
+      "updatedAt": "更新日時",
+      "soldAt": "販売日時"
+    },
+    "priceHistory": {
+      "title": "価格の履歴",
+      "empty": "価格の履歴はありません。",
+      "changedAt": "日時",
+      "oldPrice": "前の価格",
+      "newPrice": "新しい価格"
+    },
+    "history": {
+      "title": "変更の履歴",
+      "empty": "変更の履歴はありません。",
+      "createdAt": "日時",
+      "action": "操作",
+      "changedBy": "操作した人",
+      "unknownUser": "不明",
+      "actions": {
+        "CREATE": "登録",
+        "UPDATE": "編集",
+        "DELETE": "削除",
+        "IMPORT": "ファイル取り込み",
+        "PRICE_CHANGE": "価格の変更",
+        "STATUS_CHANGE": "状態の変更"
+      }
+    }
   }
 }

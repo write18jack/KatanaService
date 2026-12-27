@@ -73,6 +73,7 @@ export async function markProductAsSold(productId: string): Promise<MarkSoldResu
   }
 
   revalidatePath("/[locale]/dashboard/products", "page");
+  revalidatePath("/[locale]/dashboard/products/[productId]", "page");
 
   return { success: "商品を販売済みにしました。" };
 }

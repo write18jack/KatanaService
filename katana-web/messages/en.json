@@ -180,5 +180,67 @@
       "submitting": "Changing...",
       "success": "Your password has been changed."
     }
+  },
+
+  "ProductStatus": {
+    "ACTIVE": "For sale",
+    "SOLD": "Sold"
+  },
+
+  "MarkSold": {
+    "title": "Mark this product as sold?",
+    "productCode": "Product code: {value}",
+    "productTitle": "Name: {value}",
+    "cancel": "Cancel",
+    "submit": "Mark as sold",
+    "submitting": "Processing...",
+    "success": "The product has been marked as sold."
+  },
+
+  "ProductDetail": {
+    "backToProducts": "Back to products",
+    "productInfo": "Product information",
+    "notSet": "Not set",
+    "latest": "Newest first, up to {count}",
+    "fields": {
+      "productCode": "Product code",
+      "price": "Price",
+      "category": "Category",
+      "swordEra": "Sword era",
+      "maker": "Maker",
+      "appraiser": "Appraiser",
+      "grade": "Grade",
+      "rank": "Rank",
+      "period": "Period",
+      "province": "Province",
+      "bladeLength": "Blade length",
+      "curvature": "Curvature",
+      "listedAt": "Listed at",
+      "updatedAt": "Updated at",
+      "soldAt": "Sold at"
+    },
+    "priceHistory": {
+      "title": "Price history",
+      "empty": "There is no price history.",
+      "changedAt": "Date",
+      "oldPrice": "Previous price",
+      "newPrice": "New price"
+    },
+    "history": {
+      "title": "Change history",
+      "empty": "There is no change history.",
+      "createdAt": "Date",
+      "action": "Action",
+      "changedBy": "Changed by",
+      "unknownUser": "Unknown",
+      "actions": {
+        "CREATE": "Created",
+        "UPDATE": "Edited",
+        "DELETE": "Deleted",
+        "IMPORT": "File import",
+        "PRICE_CHANGE": "Price change",
+        "STATUS_CHANGE": "Status change"
+      }
+    }
   }
 }

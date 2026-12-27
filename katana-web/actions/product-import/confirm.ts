@@ -184,6 +184,7 @@ export async function confirmImport(importJobId: string): Promise<ConfirmImportR
   }
 
   revalidatePath("/[locale]/dashboard/products", "page");
+  revalidatePath("/[locale]/dashboard/products/[productId]", "page");
   revalidatePath("/[locale]/dashboard/import/[jobId]", "page");
 
   return { success: "取込を確定しました。" };

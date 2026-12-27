@@ -424,6 +424,7 @@ describe("confirmImport: 店舗間の認可", () => {
 
     expect(result).toEqual({ success: "取込を確定しました。" });
     expect(revalidatePath).toHaveBeenCalledWith("/[locale]/dashboard/products", "page");
+    expect(revalidatePath).toHaveBeenCalledWith("/[locale]/dashboard/products/[productId]", "page");
     expect(revalidatePath).toHaveBeenCalledWith("/[locale]/dashboard/import/[jobId]", "page");
     expect(mockedJobFindUnique).toHaveBeenCalledWith({ where: { id: JOB_A.id, shopId: SHOP_A.id }, include: { rows: true } });
     expect(tx.importJob.updateMany.mock.calls.map(([args]) => args)).toEqual([
