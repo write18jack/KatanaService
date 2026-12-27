@@ -42,6 +42,7 @@ vi.mock("@/lib/product-import/masterCache", async (importOriginal) => {
 
 import { Prisma } from "@prisma/client";
 import type { UserRole } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { getAuthContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
@@ -422,6 +423,8 @@ describe("confirmImport: 店舗間の認可", () => {
     const result = await confirmImport(JOB_A.id);
 
     expect(result).toEqual({ success: "取込を確定しました。" });
+    expect(revalidatePath).toHaveBeenCalledWith("/[locale]/dashboard/products", "page");
+    expect(revalidatePath).toHaveBeenCalledWith("/[locale]/dashboard/import/[jobId]", "page");
     expect(mockedJobFindUnique).toHaveBeenCalledWith({ where: { id: JOB_A.id, shopId: SHOP_A.id }, include: { rows: true } });
     expect(tx.importJob.updateMany.mock.calls.map(([args]) => args)).toEqual([
       { where: { id: JOB_A.id, shopId: SHOP_A.id, status: "PENDING" }, data: { status: "PROCESSING" } },

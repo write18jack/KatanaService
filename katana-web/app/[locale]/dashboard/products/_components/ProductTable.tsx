@@ -20,10 +20,6 @@ export default function ProductTable({ products }: ProductTableProps) {
     return <EmptyState />;
   }
 
-  const handleDelete = (productId: string) => {
-    console.log("Delete product:", productId);
-  };
-
   return (
     <div className="rounded-lg border">
       <Table>
@@ -39,11 +35,7 @@ export default function ProductTable({ products }: ProductTableProps) {
 
         <TableBody>
           {products.map((product) => (
-            <ProductRow
-              key={product.id}
-              product={product}
-              onDelete={handleDelete}
-            />
+            <ProductRow key={product.id} product={product} />
           ))}
         </TableBody>
       </Table>

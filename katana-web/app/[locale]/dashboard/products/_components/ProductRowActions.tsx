@@ -5,7 +5,6 @@ import { ProductStatus } from "@prisma/client";
 import { Eye, Pencil } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import DeleteProductDialog from "./DeleteProductDialog";
 import MarkSoldDialog from "./MarkSoldDialog";
 
 type ProductRowActionsProps = {
@@ -13,7 +12,6 @@ type ProductRowActionsProps = {
   productCode: string;
   productTitle: string;
   status: ProductStatus;
-  onDelete: () => void;
 };
 
 export default function ProductRowActions({
@@ -21,7 +19,6 @@ export default function ProductRowActions({
   productCode,
   productTitle,
   status,
-  onDelete,
 }: ProductRowActionsProps) {
   return (
     <div className="flex items-center justify-end gap-2">
@@ -44,8 +41,6 @@ export default function ProductRowActions({
           <Pencil className="h-4 w-4" />
         </Link>
       </Button>
-
-      <DeleteProductDialog productName={productTitle} onDelete={onDelete} />
     </div>
   );
 }

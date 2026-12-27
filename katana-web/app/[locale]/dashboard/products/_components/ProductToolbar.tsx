@@ -11,7 +11,7 @@ export default function ProductToolbar() {
         <h1 className="text-3xl font-bold">商品一覧</h1>
 
         <p className="text-muted-foreground mt-1">
-          商品の登録・編集・削除を行います。
+          商品の登録・編集を行います。
         </p>
       </div>
 

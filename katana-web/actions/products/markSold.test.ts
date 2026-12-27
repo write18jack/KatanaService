@@ -33,6 +33,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import type { UserRole } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { getAuthContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
@@ -296,6 +297,7 @@ describe("markProductAsSold: 店舗間の認可（双方向）", () => {
     const result = await markProductAsSold(PRODUCT_A.id);
 
     expect(result).toEqual({ success: "商品を販売済みにしました。" });
+    expect(revalidatePath).toHaveBeenCalledWith("/[locale]/dashboard/products", "page");
     expect(mockedFindUnique).toHaveBeenCalledWith({ where: { id: PRODUCT_A.id, shopId: SHOP_A.id } });
     expect(tx.product.updateMany).toHaveBeenCalledTimes(1);
     expect(tx.product.updateMany.mock.calls[0][0]).toMatchObject({

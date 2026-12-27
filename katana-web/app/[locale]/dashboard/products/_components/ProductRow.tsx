@@ -14,10 +14,9 @@ export type ProductRowData = {
 
 type ProductRowProps = {
   product: ProductRowData;
-  onDelete: (productId: string) => void;
 };
 
-export default function ProductRow({ product, onDelete }: ProductRowProps) {
+export default function ProductRow({ product }: ProductRowProps) {
   return (
     <TableRow>
       {/* 管理番号 */}
@@ -43,7 +42,6 @@ export default function ProductRow({ product, onDelete }: ProductRowProps) {
           productCode={product.productCode}
           productTitle={product.title}
           status={product.status}
-          onDelete={() => onDelete(product.id)}
         />
       </TableCell>
     </TableRow>
