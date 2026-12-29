@@ -376,7 +376,8 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // app/[locale]/dashboard/products/create/page.test.tsx を追加（66 → 69）
 // 商品管理の Step 3-4 で actions/products/updateProduct.test.ts・lib/products/edit.test.ts・
 // app/[locale]/dashboard/products/[productId]/edit/page.test.tsx を追加（69 → 72）
-const EXPECTED_UNIT_TEST_COUNT = 72;
+// 商品管理の Step 3-5 で lib/products/list.test.ts・lib/products/listParams.test.ts を追加（72 → 74）
+const EXPECTED_UNIT_TEST_COUNT = 74;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;

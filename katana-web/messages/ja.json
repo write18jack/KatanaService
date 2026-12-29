@@ -251,6 +251,36 @@
     "description": "商品の登録・編集を行います。",
     "create": "商品登録",
     "import": "Excel/CSV取込",
+    "total": "{count, number}件",
+    "noMatch": "条件に合う商品はありません。",
+    "columns": {
+      "productCode": "管理番号",
+      "title": "品名",
+      "price": "価格",
+      "status": "状態",
+      "actions": "操作"
+    },
+    "controls": {
+      "searchLabel": "管理番号・品名で検索",
+      "search": "検索",
+      "status": "状態",
+      "all": "すべて",
+      "sort": "並べ替え",
+      "reset": "条件をリセット",
+      "sorts": {
+        "created_desc": "登録日（新しい順）",
+        "created_asc": "登録日（古い順）",
+        "price_desc": "価格（高い順）",
+        "price_asc": "価格（安い順）",
+        "title_asc": "品名（昇順）",
+        "title_desc": "品名（降順）"
+      }
+    },
+    "pagination": {
+      "label": "ページ送り",
+      "previous": "前へ",
+      "next": "次へ"
+    },
     "actions": {
       "detail": "{code} の詳細",
       "edit": "{code} を編集"

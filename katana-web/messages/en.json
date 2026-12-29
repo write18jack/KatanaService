@@ -251,6 +251,36 @@
     "description": "Register and edit your products.",
     "create": "Add product",
     "import": "Excel/CSV import",
+    "total": "{count, plural, one {# product} other {# products}}",
+    "noMatch": "No products match these conditions.",
+    "columns": {
+      "productCode": "Product code",
+      "title": "Name",
+      "price": "Price",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "controls": {
+      "searchLabel": "Search by product code or name",
+      "search": "Search",
+      "status": "Status",
+      "all": "All",
+      "sort": "Sort by",
+      "reset": "Reset filters",
+      "sorts": {
+        "created_desc": "Date added (newest)",
+        "created_asc": "Date added (oldest)",
+        "price_desc": "Price (high to low)",
+        "price_asc": "Price (low to high)",
+        "title_asc": "Name (ascending)",
+        "title_desc": "Name (descending)"
+      }
+    },
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Previous",
+      "next": "Next"
+    },
     "actions": {
       "detail": "Details of {code}",
       "edit": "Edit {code}"

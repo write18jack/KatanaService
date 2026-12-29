@@ -1,33 +1,52 @@
-import { prisma } from "@/lib/prisma";
+import { getTranslations } from "next-intl/server";
+
+import { getMarketFilterMasters } from "@/lib/dashboard/marketFilterMasters";
+import type { RawSearchParams } from "@/lib/dashboard/marketFilters";
+import { getOwnProductList } from "@/lib/products/list";
+import { hasProductListFilter, parseProductListParams } from "@/lib/products/listParams";
 import { requireDashboardContext } from "../_lib/requireDashboardContext";
+import EmptyState from "./_components/EmptyState";
+import { ProductListControls } from "./_components/ProductListControls";
+import ProductPagination from "./_components/ProductPagination";
 import ProductTable from "./_components/ProductTable";
 import ProductToolbar from "./_components/ProductToolbar";
 
-export default async function ProductsPage() {
+type ProductsPageProps = {
+  searchParams: Promise<RawSearchParams>;
+};
+
+export default async function ProductsPage({ searchParams }: ProductsPageProps) {
   // 商品の取得前に、DBの最新状態で認可する（shopIdはDB由来）
   const { shopId } = await requireDashboardContext();
 
-  const products = await prisma.product.findMany({
-    where: {
-      shopId,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-    select: {
-      id: true,
-      productCode: true,
-      title: true,
-      price: true,
-      status: true,
-    },
-  });
+  const [t, rawSearchParams, { categoryId, swordEraId }] = await Promise.all([
+    getTranslations("Products"),
+    searchParams,
+    getMarketFilterMasters(),
+  ]);
+  const masters = { categoryId, swordEraId };
+  const params = parseProductListParams(rawSearchParams, masters);
+  const { products, total, page, totalPages } = await getOwnProductList(shopId, params);
+
+  // 条件がないのに0件なら、まだ商品がない
+  const hasNoProducts = total === 0 && !hasProductListFilter(params);
 
   return (
     <main className="space-y-6 p-8">
       <ProductToolbar />
 
-      <ProductTable products={products} />
+      {hasNoProducts ? (
+        <EmptyState />
+      ) : (
+        <>
+          <ProductListControls params={params} masters={masters} />
+          <p className="text-muted-foreground text-sm" role="status">
+            {total === 0 ? t("noMatch") : t("total", { count: total })}
+          </p>
+          {total > 0 && <ProductTable products={products} />}
+          <ProductPagination params={params} page={page} totalPages={totalPages} />
+        </>
+      )}
     </main>
   );
 }
