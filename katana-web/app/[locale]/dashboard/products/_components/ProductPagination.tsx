@@ -1,39 +1,37 @@
-"use client";
+import { useTranslations } from "next-intl";
 
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
+import { buildProductListHref, type ProductListParams } from "@/lib/products/listParams";
 
-type Props = {
+type ProductPaginationProps = {
+  params: ProductListParams;
   page: number;
   totalPages: number;
-  onPageChange: (page: number) => void;
 };
 
-export default function ProductPagination({
-  page,
-  totalPages,
-  onPageChange,
-}: Props) {
-  return (
-    <div className="flex items-center justify-end gap-2">
-      <Button
-        variant="outline"
-        disabled={page <= 1}
-        onClick={() => onPageChange(page - 1)}
-      >
-        前へ
-      </Button>
+export default function ProductPagination({ params, page, totalPages }: ProductPaginationProps) {
+  const t = useTranslations("Products.pagination");
+  if (totalPages <= 1) return null;
 
+  const pageButton = (target: number, label: string) =>
+    target >= 1 && target <= totalPages ? (
+      <Button variant="outline" asChild>
+        <Link href={buildProductListHref({ ...params, page: target })}>{label}</Link>
+      </Button>
+    ) : (
+      <Button variant="outline" disabled>
+        {label}
+      </Button>
+    );
+
+  return (
+    <nav aria-label={t("label")} className="flex items-center justify-end gap-2">
+      {pageButton(page - 1, t("previous"))}
       <span className="text-sm">
         {page} / {totalPages}
       </span>
-
-      <Button
-        variant="outline"
-        disabled={page >= totalPages}
-        onClick={() => onPageChange(page + 1)}
-      >
-        次へ
-      </Button>
-    </div>
+      {pageButton(page + 1, t("next"))}
+    </nav>
   );
 }

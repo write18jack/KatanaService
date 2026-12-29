@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Table,
   TableBody,
@@ -9,41 +10,30 @@ import {
 } from "@/components/ui/table";
 
 import ProductRow, { type ProductRowData } from "./ProductRow";
-import EmptyState from "./EmptyState";
 
 type ProductTableProps = {
   products: ProductRowData[];
 };
 
 export default function ProductTable({ products }: ProductTableProps) {
-  if (products.length === 0) {
-    return <EmptyState />;
-  }
-
-  const handleDelete = (productId: string) => {
-    console.log("Delete product:", productId);
-  };
+  const t = useTranslations("Products.columns");
 
   return (
     <div className="rounded-lg border">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>管理番号</TableHead>
-            <TableHead>銘</TableHead>
-            <TableHead>価格</TableHead>
-            <TableHead>状態</TableHead>
-            <TableHead className="text-right">操作</TableHead>
+            <TableHead>{t("productCode")}</TableHead>
+            <TableHead>{t("title")}</TableHead>
+            <TableHead>{t("price")}</TableHead>
+            <TableHead>{t("status")}</TableHead>
+            <TableHead className="text-right">{t("actions")}</TableHead>
           </TableRow>
         </TableHeader>
 
         <TableBody>
           {products.map((product) => (
-            <ProductRow
-              key={product.id}
-              product={product}
-              onDelete={handleDelete}
-            />
+            <ProductRow key={product.id} product={product} />
           ))}
         </TableBody>
       </Table>

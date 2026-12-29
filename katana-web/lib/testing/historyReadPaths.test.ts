@@ -20,8 +20,11 @@ const READ_PATTERNS: Record<string, RegExp[]> = {
 
 /** 既知の読み取り経路と、その経路の認可の根拠 */
 const ALLOWED: Record<string, Record<string, string>> = {
-  ProductHistory: {},
+  ProductHistory: {
+    "lib/products/detail.ts": "商品をshopIdで絞って読む（自店の商品の履歴だけ）。shopIdは requireDashboardContext() のDB由来の値",
+  },
   PriceHistory: {
+    "lib/products/detail.ts": "商品をshopIdで絞って読む（自店の商品の履歴だけ）。shopIdは requireDashboardContext() のDB由来の値",
     "lib/market-analytics/priceTrend.ts": "市場全体の集計値のみを返す（個別の履歴行は返さない）",
   },
   ImportRow: {

@@ -180,5 +180,134 @@
       "submitting": "Changing...",
       "success": "Your password has been changed."
     }
+  },
+
+  "ProductStatus": {
+    "ACTIVE": "For sale",
+    "SOLD": "Sold"
+  },
+
+  "MarkSold": {
+    "title": "Mark this product as sold?",
+    "productCode": "Product code: {value}",
+    "productTitle": "Name: {value}",
+    "cancel": "Cancel",
+    "submit": "Mark as sold",
+    "submitting": "Processing...",
+    "success": "The product has been marked as sold."
+  },
+
+  "ProductDetail": {
+    "backToProducts": "Back to products",
+    "edit": "Edit",
+    "productInfo": "Product information",
+    "notSet": "Not set",
+    "latest": "Newest first, up to {count}",
+    "fields": {
+      "productCode": "Product code",
+      "title": "Name",
+      "price": "Price",
+      "category": "Category",
+      "swordEra": "Sword era",
+      "maker": "Maker",
+      "appraiser": "Appraiser",
+      "grade": "Grade",
+      "rank": "Condition",
+      "period": "Period",
+      "province": "Province",
+      "bladeLength": "Blade length",
+      "curvature": "Curvature",
+      "listedAt": "Listed at",
+      "updatedAt": "Updated at",
+      "soldAt": "Sold at"
+    },
+    "priceHistory": {
+      "title": "Price history",
+      "empty": "There is no price history.",
+      "changedAt": "Date",
+      "oldPrice": "Previous price",
+      "newPrice": "New price"
+    },
+    "history": {
+      "title": "Change history",
+      "empty": "There is no change history.",
+      "createdAt": "Date",
+      "action": "Action",
+      "changedBy": "Changed by",
+      "unknownUser": "Unknown",
+      "actions": {
+        "CREATE": "Created",
+        "UPDATE": "Edited",
+        "DELETE": "Deleted",
+        "IMPORT": "File import",
+        "PRICE_CHANGE": "Price change",
+        "STATUS_CHANGE": "Status change"
+      }
+    }
+  },
+
+  "Products": {
+    "title": "Products",
+    "description": "Register and edit your products.",
+    "create": "Add product",
+    "import": "Excel/CSV import",
+    "total": "{count, plural, one {# product} other {# products}}",
+    "noMatch": "No products match these conditions.",
+    "columns": {
+      "productCode": "Product code",
+      "title": "Name",
+      "price": "Price",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "controls": {
+      "searchLabel": "Search by product code or name",
+      "search": "Search",
+      "status": "Status",
+      "all": "All",
+      "sort": "Sort by",
+      "reset": "Reset filters",
+      "sorts": {
+        "created_desc": "Date added (newest)",
+        "created_asc": "Date added (oldest)",
+        "price_desc": "Price (high to low)",
+        "price_asc": "Price (low to high)",
+        "title_asc": "Name (ascending)",
+        "title_desc": "Name (descending)"
+      }
+    },
+    "pagination": {
+      "label": "Pagination",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "actions": {
+      "detail": "Details of {code}",
+      "edit": "Edit {code}"
+    },
+    "empty": {
+      "title": "No products yet",
+      "description": "Products you add will be listed here."
+    }
+  },
+
+  "ProductForm": {
+    "createTitle": "Add product",
+    "createDescription": "Add one product to your shop. It will be listed as for sale.",
+    "requiredLabel": "{label} (required)",
+    "labelWithUnit": "{label} ({unit})",
+    "yen": "JPY",
+    "select": "Select",
+    "notSet": "Not set",
+    "create": "Add",
+    "editTitle": "Edit product",
+    "editDescription": "Your changes are recorded in the change history. Price changes are also recorded in the price history.",
+    "productCodeLocked": "The product code cannot be changed.",
+    "save": "Save",
+    "updated": "The product has been updated.",
+    "unchanged": "There were no changes.",
+    "submitting": "Saving...",
+    "cancel": "Cancel",
+    "created": "The product has been added."
   }
 }

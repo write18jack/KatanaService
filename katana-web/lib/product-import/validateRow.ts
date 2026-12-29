@@ -1,3 +1,10 @@
+import {
+  BLADE_LENGTH_MAX,
+  CURVATURE_MAX,
+  PRICE_MAX,
+  PRODUCT_CODE_MAX_LENGTH,
+  PRODUCT_TITLE_MAX_LENGTH,
+} from "@/lib/products/limits";
 import { extractRankCode, normalizeMasterValue, type MasterCaches } from "./masterCache";
 
 // KatanaService Standard Import Format v1.0 の列（システム名）
@@ -65,16 +72,16 @@ export function validateRow(row: ImportRowInput, masters: MasterCaches): Validat
   const productCode = cell(row, "product_code");
   if (productCode === "") {
     errors.push("商品コードは必須です。");
-  } else if (productCode.length > 100) {
-    errors.push("商品コードは100文字以内で入力してください。");
+  } else if (productCode.length > PRODUCT_CODE_MAX_LENGTH) {
+    errors.push(`商品コードは${PRODUCT_CODE_MAX_LENGTH}文字以内で入力してください。`);
   }
 
   // name（必須）
   const title = cell(row, "name");
   if (title === "") {
     errors.push("品名は必須です。");
-  } else if (title.length > 255) {
-    errors.push("品名は255文字以内で入力してください。");
+  } else if (title.length > PRODUCT_TITLE_MAX_LENGTH) {
+    errors.push(`品名は${PRODUCT_TITLE_MAX_LENGTH}文字以内で入力してください。`);
   }
 
   // category（必須・Master）
@@ -161,37 +168,43 @@ export function validateRow(row: ImportRowInput, masters: MasterCaches): Validat
     }
   }
 
-  // price（任意）：空欄→null、1以上の整数のみ有効
+  // price（任意）：空欄→null、1以上・上限以下の整数のみ有効
   const priceRaw = cell(row, "price");
   let price: number | null = null;
   if (priceRaw !== "") {
     const parsed = Number(priceRaw);
     if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed <= 0) {
       errors.push(`販売価格は1以上の整数で入力してください: ${priceRaw}`);
+    } else if (parsed > PRICE_MAX) {
+      errors.push(`販売価格は${PRICE_MAX.toLocaleString("ja-JP")}以下で入力してください: ${priceRaw}`);
     } else {
       price = parsed;
     }
   }
 
-  // blade_length（任意）：空欄→null、0より大きい数値のみ有効
+  // blade_length（任意）：空欄→null、0より大きく上限以下の数値のみ有効
   const bladeLengthRaw = cell(row, "blade_length");
   let bladeLength: number | null = null;
   if (bladeLengthRaw !== "") {
     const parsed = Number(bladeLengthRaw);
     if (!Number.isFinite(parsed) || parsed <= 0) {
       errors.push(`刃長は0より大きい数値で入力してください: ${bladeLengthRaw}`);
+    } else if (parsed > BLADE_LENGTH_MAX) {
+      errors.push(`刃長は${BLADE_LENGTH_MAX}以下で入力してください: ${bladeLengthRaw}`);
     } else {
       bladeLength = parsed;
     }
   }
 
-  // curvature（任意）：空欄→null、0以上の数値のみ有効
+  // curvature（任意）：空欄→null、0以上・上限以下の数値のみ有効
   const curvatureRaw = cell(row, "curvature");
   let curvature: number | null = null;
   if (curvatureRaw !== "") {
     const parsed = Number(curvatureRaw);
     if (!Number.isFinite(parsed) || parsed < 0) {
       errors.push(`反りは0以上の数値で入力してください: ${curvatureRaw}`);
+    } else if (parsed > CURVATURE_MAX) {
+      errors.push(`反りは${CURVATURE_MAX}以下で入力してください: ${curvatureRaw}`);
     } else {
       curvature = parsed;
     }

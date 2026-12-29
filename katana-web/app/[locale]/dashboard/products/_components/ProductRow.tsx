@@ -1,23 +1,16 @@
-import { ProductStatus } from "@prisma/client";
 import { TableCell, TableRow } from "@/components/ui/table";
 
+import type { ProductListItem } from "@/lib/products/list";
 import ProductStatusBadge from "./ProductStatusBadge";
 import ProductRowActions from "./ProductRowActions";
 
-export type ProductRowData = {
-  id: string;
-  productCode: string;
-  title: string;
-  price: number | null;
-  status: ProductStatus;
-};
+export type ProductRowData = ProductListItem;
 
 type ProductRowProps = {
   product: ProductRowData;
-  onDelete: (productId: string) => void;
 };
 
-export default function ProductRow({ product, onDelete }: ProductRowProps) {
+export default function ProductRow({ product }: ProductRowProps) {
   return (
     <TableRow>
       {/* 管理番号 */}
@@ -43,7 +36,6 @@ export default function ProductRow({ product, onDelete }: ProductRowProps) {
           productCode={product.productCode}
           productTitle={product.title}
           status={product.status}
-          onDelete={() => onDelete(product.id)}
         />
       </TableCell>
     </TableRow>

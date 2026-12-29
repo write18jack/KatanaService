@@ -180,5 +180,134 @@
       "submitting": "変更中...",
       "success": "パスワードを変更しました。"
     }
+  },
+
+  "ProductStatus": {
+    "ACTIVE": "販売中",
+    "SOLD": "売約済"
+  },
+
+  "MarkSold": {
+    "title": "この商品を販売済みにしますか？",
+    "productCode": "商品コード: {value}",
+    "productTitle": "品名: {value}",
+    "cancel": "キャンセル",
+    "submit": "販売済みにする",
+    "submitting": "処理中...",
+    "success": "商品を販売済みにしました。"
+  },
+
+  "ProductDetail": {
+    "backToProducts": "商品一覧へ戻る",
+    "edit": "編集",
+    "productInfo": "商品の情報",
+    "notSet": "未設定",
+    "latest": "新しい順に最大{count}件",
+    "fields": {
+      "productCode": "管理番号",
+      "title": "品名",
+      "price": "価格",
+      "category": "種類",
+      "swordEra": "区分",
+      "maker": "作者・刀匠",
+      "appraiser": "鑑定者",
+      "grade": "格付け",
+      "rank": "保存状態",
+      "period": "製作年代",
+      "province": "製作場所",
+      "bladeLength": "刃長",
+      "curvature": "反り",
+      "listedAt": "掲載日時",
+      "updatedAt": "更新日時",
+      "soldAt": "販売日時"
+    },
+    "priceHistory": {
+      "title": "価格の履歴",
+      "empty": "価格の履歴はありません。",
+      "changedAt": "日時",
+      "oldPrice": "前の価格",
+      "newPrice": "新しい価格"
+    },
+    "history": {
+      "title": "変更の履歴",
+      "empty": "変更の履歴はありません。",
+      "createdAt": "日時",
+      "action": "操作",
+      "changedBy": "操作した人",
+      "unknownUser": "不明",
+      "actions": {
+        "CREATE": "登録",
+        "UPDATE": "編集",
+        "DELETE": "削除",
+        "IMPORT": "ファイル取り込み",
+        "PRICE_CHANGE": "価格の変更",
+        "STATUS_CHANGE": "状態の変更"
+      }
+    }
+  },
+
+  "Products": {
+    "title": "商品一覧",
+    "description": "商品の登録・編集を行います。",
+    "create": "商品登録",
+    "import": "Excel/CSV取込",
+    "total": "{count, number}件",
+    "noMatch": "条件に合う商品はありません。",
+    "columns": {
+      "productCode": "管理番号",
+      "title": "品名",
+      "price": "価格",
+      "status": "状態",
+      "actions": "操作"
+    },
+    "controls": {
+      "searchLabel": "管理番号・品名で検索",
+      "search": "検索",
+      "status": "状態",
+      "all": "すべて",
+      "sort": "並べ替え",
+      "reset": "条件をリセット",
+      "sorts": {
+        "created_desc": "登録日（新しい順）",
+        "created_asc": "登録日（古い順）",
+        "price_desc": "価格（高い順）",
+        "price_asc": "価格（安い順）",
+        "title_asc": "品名（昇順）",
+        "title_desc": "品名（降順）"
+      }
+    },
+    "pagination": {
+      "label": "ページ送り",
+      "previous": "前へ",
+      "next": "次へ"
+    },
+    "actions": {
+      "detail": "{code} の詳細",
+      "edit": "{code} を編集"
+    },
+    "empty": {
+      "title": "商品が登録されていません",
+      "description": "商品を登録するとここに一覧表示されます。"
+    }
+  },
+
+  "ProductForm": {
+    "createTitle": "商品登録",
+    "createDescription": "自店の商品を1件登録します。登録した商品は「販売中」になります。",
+    "requiredLabel": "{label}（必須）",
+    "labelWithUnit": "{label}（{unit}）",
+    "yen": "円",
+    "select": "選んでください",
+    "notSet": "未設定",
+    "create": "登録する",
+    "editTitle": "商品の編集",
+    "editDescription": "変更した内容は、変更の履歴に残ります。価格を変えると、価格の履歴にも残ります。",
+    "productCodeLocked": "管理番号は変えられません。",
+    "save": "保存する",
+    "updated": "商品を更新しました。",
+    "unchanged": "変更はありませんでした。",
+    "submitting": "保存中...",
+    "cancel": "キャンセル",
+    "created": "商品を登録しました。"
   }
 }

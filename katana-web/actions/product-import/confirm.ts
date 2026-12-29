@@ -7,42 +7,12 @@ import { prisma } from "@/lib/prisma";
 import { loadMasterCaches } from "@/lib/product-import/masterCache";
 import { shouldRecordPriceChange } from "@/lib/product-import/priceHistory";
 import { validateRow, type ValidatedRowData } from "@/lib/product-import/validateRow";
+import { toProductSnapshot } from "@/lib/products/snapshot";
 
 type ConfirmImportResult = { success?: string; error?: string };
 
 /** 条件付き更新でジョブの実行権（PENDING → PROCESSING）を取得できなかったことを示す */
 class ImportJobNotClaimableError extends Error {}
-
-// Product upsertで比較・記録する対象フィールド（インポートフォーマットが制御する範囲のみ）
-function toSnapshot(data: {
-  title: string;
-  categoryId: string;
-  makerId: string | null;
-  appraiserId: string | null;
-  gradeId: string | null;
-  rankId: string | null;
-  periodId: string | null;
-  provinceId: string | null;
-  swordEraId: string;
-  price: number | null;
-  bladeLength: Prisma.Decimal | number | null;
-  curvature: Prisma.Decimal | number | null;
-}) {
-  return {
-    title: data.title,
-    categoryId: data.categoryId,
-    makerId: data.makerId,
-    appraiserId: data.appraiserId,
-    gradeId: data.gradeId,
-    rankId: data.rankId,
-    periodId: data.periodId,
-    provinceId: data.provinceId,
-    swordEraId: data.swordEraId,
-    price: data.price,
-    bladeLength: data.bladeLength === null ? null : Number(data.bladeLength),
-    curvature: data.curvature === null ? null : Number(data.curvature),
-  };
-}
 
 /**
  * 検証済みImportJobを確定し、SUCCESS行のみをProductへ反映する。
@@ -113,7 +83,7 @@ export async function confirmImport(importJobId: string): Promise<ConfirmImportR
           }
 
           const data: ValidatedRowData = result.data;
-          const newValue = toSnapshot(data);
+          const newValue = toProductSnapshot(data);
 
           const existing = await tx.product.findUnique({
             where: { shopId_productCode: { shopId, productCode: data.productCode } },
@@ -122,7 +92,7 @@ export async function confirmImport(importJobId: string): Promise<ConfirmImportR
           let productId: string;
 
           if (existing) {
-            const oldValue = toSnapshot(existing);
+            const oldValue = toProductSnapshot(existing);
 
             await tx.product.update({
               where: { id: existing.id },
@@ -213,8 +183,9 @@ export async function confirmImport(importJobId: string): Promise<ConfirmImportR
     return { error: "取込の確定処理に失敗しました。" };
   }
 
-  revalidatePath("/dashboard/products");
-  revalidatePath(`/dashboard/import/${importJobId}`);
+  revalidatePath("/[locale]/dashboard/products", "page");
+  revalidatePath("/[locale]/dashboard/products/[productId]", "page");
+  revalidatePath("/[locale]/dashboard/import/[jobId]", "page");
 
   return { success: "取込を確定しました。" };
 }

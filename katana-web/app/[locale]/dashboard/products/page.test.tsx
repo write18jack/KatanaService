@@ -1,5 +1,9 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { NextIntlClientProvider } from "next-intl";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import en from "@/messages/en.json";
+import ja from "@/messages/ja.json";
 
 const nav = vi.hoisted(() => {
   /** redirect() は例外で処理を打ち切る。テストでは遷移先を持つ例外として観測する */
@@ -16,13 +20,31 @@ const nav = vi.hoisted(() => {
 
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "ja",
+  getTranslations: async () => (key: string, values?: Record<string, unknown>) => (values ? `${key}:${JSON.stringify(values)}` : key),
+}));
+
+vi.mock("@/lib/dashboard/marketFilterMasters", () => ({
+  getMarketFilterMasters: async () => ({
+    categoryId: [{ id: "category-1", name: "刀" }],
+    swordEraId: [{ id: "era-1", name: "古刀" }],
+  }),
 }));
 
 vi.mock("@/i18n/navigation", () => ({
   redirect: vi.fn(({ href, locale }: { href: string; locale: string }) => {
     throw new nav.RedirectSignal(href, locale);
   }),
+  useRouter: () => ({ push: vi.fn() }),
+  Link: ({ href, children, ...props }: { href: string; children: ReactNode }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
 }));
+
+// 「販売済みにする」のダイアログが使う
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/actions/products/markSold", () => ({ markProductAsSold: vi.fn() }));
 
 vi.mock("@/auth", () => ({
   auth: vi.fn(),
@@ -37,7 +59,7 @@ vi.mock("@/lib/auth/context", async (importOriginal) => {
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: vi.fn() },
-    product: { findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn() },
+    product: { count: vi.fn(), findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn() },
   },
 }));
 
@@ -58,12 +80,16 @@ import {
   USER_A,
   withPasswordFingerprint,
 } from "@/lib/testing/tenantFixtures";
+import EmptyState from "./_components/EmptyState";
+import { ProductListControls } from "./_components/ProductListControls";
+import ProductPagination from "./_components/ProductPagination";
 import ProductTable from "./_components/ProductTable";
 import ProductsPage from "./page";
 
 type AuthMock = (...args: never[]) => Promise<unknown>;
 const mockedAuth = auth as unknown as ReturnType<typeof vi.fn<AuthMock>>;
 const mockedFindMany = vi.mocked(prisma.product.findMany);
+const mockedCount = vi.mocked(prisma.product.count);
 const mockedAuthContext = vi.mocked(getAuthContext);
 const mockedUserFindUnique = vi.mocked(prisma.user.findUnique);
 const actualAuthContext = await vi.importActual<typeof import("@/lib/auth/context")>("@/lib/auth/context");
@@ -124,8 +150,12 @@ function findElement(node: ReactNode, type: unknown): ReactElement<Record<string
   return findElement(node.props.children as ReactNode, type);
 }
 
-async function renderedProducts(props?: unknown) {
-  const tree = await (ProductsPage as (props?: unknown) => Promise<ReactNode>)(props);
+async function renderTree(searchParams: Record<string, string> = {}) {
+  return (await ProductsPage({ searchParams: Promise.resolve(searchParams) })) as ReactNode;
+}
+
+async function renderedProducts(searchParams?: Record<string, string>) {
+  const tree = await renderTree(searchParams);
   const table = findElement(tree, ProductTable);
   return table ? (table.props.products as Array<Record<string, unknown>>) : null;
 }
@@ -135,6 +165,8 @@ beforeEach(() => {
   mockedAuth.mockReset();
   mockedAuthContext.mockReset();
   mockedUserFindUnique.mockReset();
+  mockedCount.mockImplementation((async (args: { where?: { shopId?: string } }) =>
+    ALL_PRODUCTS.filter((p) => !args?.where?.shopId || p.shopId === args.where.shopId).length) as never);
   mockedFindMany.mockImplementation((async (args: { where?: { shopId?: string } }) =>
     ALL_PRODUCTS.filter((p) => !args?.where?.shopId || p.shopId === args.where.shopId).map(
       ({ id, productCode, title, price, status }) => ({ id, productCode, title, price, status }),
@@ -173,11 +205,9 @@ describe("商品一覧ページ: 店舗間の認可", () => {
   it("URLやpropsでshopIdを指定しても取得対象は変わらない", async () => {
     signInAs(SESSION_A);
 
-    const products = await renderedProducts({
-      params: Promise.resolve({ locale: "ja" }),
-      searchParams: Promise.resolve({ shopId: SHOP_B.id }),
-    });
+    const products = await renderedProducts({ shopId: SHOP_B.id });
 
+    expect(mockedCount.mock.calls[0][0]).toMatchObject({ where: { shopId: SHOP_A.id } });
     expect(mockedFindMany.mock.calls[0][0]).toMatchObject({ where: { shopId: SHOP_A.id } });
     expect(products?.map((p) => p.id)).toEqual([PRODUCT_A.id]);
   });
@@ -249,5 +279,74 @@ describe("商品一覧ページ: DB由来の認可（F-01-D）", () => {
 
     expect(mockedFindMany).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("商品一覧ページ: 検索", () => {
+  it("URL の条件を検証して取得に使い、絞り込みとページ送りの部品へ渡す", async () => {
+    signInAs(SESSION_A);
+    mockedCount.mockResolvedValue(120);
+
+    const tree = await renderTree({ q: "刀", status: "SOLD", categoryId: "category-1", swordEraId: "unknown", page: "2" });
+
+    expect(mockedFindMany.mock.calls[0][0]).toMatchObject({
+      where: { shopId: SHOP_A.id, status: "SOLD", categoryId: "category-1" },
+      skip: 50,
+    });
+    expect((mockedFindMany.mock.calls[0][0] as { where: object }).where).not.toHaveProperty("swordEraId");
+    expect(findElement(tree, ProductListControls)?.props.params).toMatchObject({ q: "刀", status: "SOLD", swordEraId: null });
+    expect(findElement(tree, ProductPagination)?.props).toMatchObject({ page: 2, totalPages: 3 });
+  });
+
+  it("商品が1件もなければ登録の案内を、条件に合う商品がないだけなら検索の部品を残して表示する", async () => {
+    signInAs(SESSION_A);
+    mockedCount.mockResolvedValue(0);
+    mockedFindMany.mockResolvedValue([]);
+
+    const empty = await renderTree();
+    expect(findElement(empty, EmptyState)).not.toBeNull();
+    expect(findElement(empty, ProductListControls)).toBeNull();
+
+    const noMatch = await renderTree({ q: "ない商品" });
+    expect(findElement(noMatch, EmptyState)).toBeNull();
+    expect(findElement(noMatch, ProductListControls)).not.toBeNull();
+    expect(findElement(noMatch, ProductTable)).toBeNull();
+  });
+
+  it.each([
+    ["ja", ja],
+    ["en", en],
+  ] as const)("%s の文言で、条件・表・ページ送りを描く（文言の不足は例外になる）", async (locale, messages) => {
+    signInAs(SESSION_A);
+    mockedCount.mockResolvedValue(120);
+    mockedFindMany.mockResolvedValue([
+      { id: "p-1", productCode: "A-001", title: "無銘", price: null, status: "ACTIVE" },
+      { id: "p-2", productCode: "A-002", title: "正宗", price: 1000000, status: "SOLD" },
+    ] as never);
+
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider
+        locale={locale}
+        messages={messages}
+        timeZone="Asia/Tokyo"
+        onError={(error) => {
+          throw error;
+        }}
+      >
+        {await renderTree({ q: "無銘", status: "SOLD", page: "2" })}
+      </NextIntlClientProvider>,
+    );
+
+    expect(html).toMatch(/<input[^>]*name="q"[^>]*value="無銘"/);
+    expect(html).toContain(messages.Products.controls.reset);
+    expect(html).toContain(messages.Products.columns.title);
+    // 前後のページへのリンクは、条件を引き継ぐ
+    const query = `q=${encodeURIComponent("無銘")}&amp;status=SOLD`;
+    expect(html).toContain(`href="/dashboard/products?${query}"`);
+    expect(html).toContain(`href="/dashboard/products?${query}&amp;page=3"`);
+    // 編集は、販売中の商品にだけ出す
+    expect(html).toContain('href="/dashboard/products/p-1/edit"');
+    expect(html).toContain('href="/dashboard/products/p-2"');
+    expect(html).not.toContain('href="/dashboard/products/p-2/edit"');
   });
 });
