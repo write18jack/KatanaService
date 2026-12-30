@@ -91,7 +91,7 @@ import type { TestDatabaseInspection } from "./testDbState.ts";
  */
 
 /** 期待する migration の件数（lib/testing/testDbChecksums.ts の EXPECTED_MIGRATION_COUNT と同じ値。テストで一致を確かめる） */
-export const EXPECTED_SCHEMA_DIFF_MIGRATION_COUNT = 9;
+export const EXPECTED_SCHEMA_DIFF_MIGRATION_COUNT = 10;
 
 type EnvSource = Readonly<Record<string, string | undefined>>;
 type CheckInput = { databaseUrl: string; developmentDatabaseUrl: string | undefined };

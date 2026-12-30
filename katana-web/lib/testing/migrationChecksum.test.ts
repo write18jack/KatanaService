@@ -121,7 +121,7 @@ describe("readLocalMigrationChecksums：ローカルの checksum", () => {
     const dir = path.join(REPO_ROOT, "prisma", "migrations");
     const local = readLocalMigrationChecksums(dir);
     expect(local.map((m) => m.name)).toEqual(listMigrationNames(dir));
-    expect(local).toHaveLength(9);
+    expect(local).toHaveLength(10);
     for (const m of local) {
       expect(m.checksum).toMatch(/^[0-9a-f]{64}$/);
       expect(m.checksum).toBe(computeMigrationChecksum(readFileSync(path.join(dir, m.name, "migration.sql"))));
