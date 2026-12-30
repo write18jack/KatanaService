@@ -16,11 +16,12 @@ vi.mock("@/lib/auth/context", async (importOriginal) => {
 
 // トランザクション内（tx）とトランザクション外（prisma）の書き込みを分けて観測する
 const tx = vi.hoisted(() => ({
-  importJob: { update: vi.fn(), updateMany: vi.fn() },
+  $queryRaw: vi.fn(),
+  importJob: { count: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   importRow: { update: vi.fn() },
-  product: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
-  priceHistory: { create: vi.fn() },
-  productHistory: { create: vi.fn() },
+  product: { findMany: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+  priceHistory: { createMany: vi.fn() },
+  productHistory: { createMany: vi.fn() },
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -28,9 +29,9 @@ vi.mock("@/lib/prisma", () => ({
     user: { findUnique: vi.fn() },
     importJob: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     importRow: { findMany: vi.fn(), update: vi.fn() },
-    product: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
-    priceHistory: { create: vi.fn() },
-    productHistory: { create: vi.fn() },
+    product: { findMany: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    priceHistory: { createMany: vi.fn() },
+    productHistory: { createMany: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -46,6 +47,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { getAuthContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
+import { buildImportPlan, getImportPlanKey } from "@/lib/product-import/importPlan";
 import { loadMasterCaches } from "@/lib/product-import/masterCache";
 import {
   JOB_A,
@@ -144,11 +146,16 @@ type JobState = {
   totalRows: number;
   successRows: number;
   errorRows: number;
+  createdAt: Date;
   completedAt: Date | null;
+  mode: string | null;
+  soldCount: number | null;
+  relistedCount: number | null;
   rows: RowState[];
 };
 type ProductState = ReturnType<typeof existingProduct> & {
-  status: string;
+  status: "ACTIVE" | "SOLD";
+  soldAt?: Date | null;
   createdById?: string | null;
   updatedById?: string | null;
 };
@@ -219,8 +226,10 @@ function existingProduct(product: typeof PRODUCT_A | typeof PRODUCT_B, price: nu
   };
 }
 
+/** 取込で作られた商品のID（IDは確定のたびに変わるので、commit済みの商品から探す） */
 function createdId(shopId: string, productCode = "TEST-001") {
-  return `created-in-${shopId}-${productCode}`;
+  const found = [...db.state.products.values()].find((p) => p.shopId === shopId && p.productCode === productCode);
+  return found?.id ?? `not-created-in-${shopId}-${productCode}`;
 }
 
 function successRow(job: typeof JOB_A | typeof JOB_B, raw: Record<string, string> = RAW_ROW, id?: string, rowNumber = 2): RowState {
@@ -238,7 +247,11 @@ function seedJob(job: typeof JOB_A | typeof JOB_B, options: { status?: string; r
     totalRows: rows.length,
     successRows: rows.filter((r) => r.status === "SUCCESS").length,
     errorRows: rows.filter((r) => r.status === "ERROR").length,
+    createdAt: new Date("2026-10-01T00:00:00Z"),
     completedAt: null,
+    mode: null,
+    soldCount: null,
+    relistedCount: null,
     rows,
   });
 }
@@ -249,12 +262,35 @@ function seedBothShopJobs(statusA = "PENDING") {
   seedJob(JOB_B);
 }
 
-function seedProducts(products: Array<ReturnType<typeof existingProduct> & { status?: string }>) {
-  for (const p of products) db.state.products.set(p.id, { status: "ACTIVE", ...p });
+function seedProducts(products: Array<ReturnType<typeof existingProduct> & { status?: "ACTIVE" | "SOLD"; soldAt?: Date | null }>) {
+  for (const p of products) db.state.products.set(p.id, { status: "ACTIVE", soldAt: null, ...p });
 }
 
 function job(id: string) {
   return db.state.jobs.get(id)!;
+}
+
+const MASTERS = {
+  categories: new Map([["刀", "category-katana"]]),
+  swordEras: new Map([["新刀", "sword-era-shinto"]]),
+  makers: new Map(),
+  appraisers: new Map(),
+  grades: new Map(),
+  periods: new Map(),
+  provinces: new Map(),
+  ranks: new Map(),
+};
+
+/** 呼び出した時点の簡易DBから、プレビューが画面に渡す値を作る */
+function previewKey(jobId: string, mode: "FULL" | "PARTIAL") {
+  const target = db.state.jobs.get(jobId);
+  const products = [...db.state.products.values()].filter((p) => p.shopId === target?.shopId);
+  return getImportPlanKey(buildImportPlan({ mode, rows: (target?.rows ?? []) as never, products, masters: MASTERS }));
+}
+
+/** プレビューを見て、そのまま確定する */
+function confirm(jobId: string, mode: "FULL" | "PARTIAL" = "PARTIAL") {
+  return confirmImport(jobId, { mode, planKey: previewKey(jobId, mode) });
 }
 
 function installDb() {
@@ -301,23 +337,43 @@ function installDb() {
     throw new Error("ImportRow not found");
   });
 
-  tx.product.findUnique.mockImplementation(
-    async (args: { where: { shopId_productCode?: { shopId: string; productCode: string } } }) => {
-      const key = args.where.shopId_productCode;
-      if (!key) return null;
-      const found = [...current().products.values()].find((p) => p.shopId === key.shopId && p.productCode === key.productCode);
-      return found ? structuredClone(found) : null;
-    },
+  tx.$queryRaw.mockResolvedValue([]);
+
+  tx.importJob.count.mockImplementation(
+    async ({ where }: { where: { shopId: string; id: { not: string }; status: string; completedAt: { gt: Date } } }) =>
+      [...current().jobs.values()].filter(
+        (j) =>
+          j.shopId === where.shopId &&
+          j.id !== where.id.not &&
+          j.status === where.status &&
+          j.completedAt !== null &&
+          j.completedAt > where.completedAt.gt,
+      ).length,
   );
 
-  tx.product.create.mockImplementation(async (args: { data: ProductState }) => {
-    const state = current();
-    const duplicate = [...state.products.values()].some((p) => p.shopId === args.data.shopId && p.productCode === args.data.productCode);
-    if (duplicate) throw new Error("Unique constraint failed on (shopId, productCode)");
-    const created = { ...args.data, id: createdId(args.data.shopId, args.data.productCode) };
-    state.products.set(created.id, created);
-    return created;
+  tx.product.findMany.mockImplementation(async (args: { where: { shopId: string } }) =>
+    structuredClone([...current().products.values()].filter((p) => p.shopId === args.where.shopId)),
+  );
+
+  tx.product.createMany.mockImplementation(async (args: { data: ProductState[] }) => {
+    const { products } = current();
+    for (const data of args.data) {
+      const duplicate = [...products.values()].some((p) => p.shopId === data.shopId && p.productCode === data.productCode);
+      if (duplicate) throw new Error("Unique constraint failed on (shopId, productCode)");
+      products.set(data.id, { ...data });
+    }
+    return { count: args.data.length };
   });
+
+  tx.product.updateMany.mockImplementation(
+    async ({ where, data }: { where: { id: { in: string[] }; shopId: string; status: string }; data: Partial<ProductState> }) => {
+      const targets = [...current().products.values()].filter(
+        (p) => where.id.in.includes(p.id) && p.shopId === where.shopId && p.status === where.status,
+      );
+      for (const product of targets) Object.assign(product, data);
+      return { count: targets.length };
+    },
+  );
 
   tx.product.update.mockImplementation(async (args: { where: { id: string }; data: Partial<ProductState> }) => {
     const product = current().products.get(args.where.id);
@@ -325,14 +381,14 @@ function installDb() {
     return Object.assign(product, args.data);
   });
 
-  tx.priceHistory.create.mockImplementation(async (args: { data: PriceHistoryState }) => {
-    current().priceHistories.push(args.data);
-    return args.data;
+  tx.priceHistory.createMany.mockImplementation(async (args: { data: PriceHistoryState[] }) => {
+    current().priceHistories.push(...args.data);
+    return { count: args.data.length };
   });
 
-  tx.productHistory.create.mockImplementation(async (args: { data: ProductHistoryState }) => {
-    current().productHistories.push(args.data);
-    return args.data;
+  tx.productHistory.createMany.mockImplementation(async (args: { data: ProductHistoryState[] }) => {
+    current().productHistories.push(...args.data);
+    return { count: args.data.length };
   });
 }
 
@@ -343,7 +399,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 async function confirmConcurrently(sessions: unknown[], jobId = JOB_A.id) {
   for (const session of sessions) signInOnceAs(session as SessionLike);
   holdReads = true;
-  const requests = sessions.map(() => confirmImport(jobId));
+  const requests = sessions.map(() => confirm(jobId));
   await flush();
   // 全リクエストが読み取りを終えた（PENDINGを確認した）状態で、同時に処理を進める
   expect(heldReads).toHaveLength(sessions.length);
@@ -357,16 +413,18 @@ function dataWriteMocks() {
   return [
     prisma.importJob.update,
     prisma.importRow.update,
-    prisma.product.create,
+    prisma.product.createMany,
     prisma.product.update,
-    prisma.priceHistory.create,
-    prisma.productHistory.create,
+    prisma.product.updateMany,
+    prisma.priceHistory.createMany,
+    prisma.productHistory.createMany,
     tx.importJob.update,
     tx.importRow.update,
-    tx.product.create,
+    tx.product.createMany,
     tx.product.update,
-    tx.priceHistory.create,
-    tx.productHistory.create,
+    tx.product.updateMany,
+    tx.priceHistory.createMany,
+    tx.productHistory.createMany,
   ];
 }
 
@@ -393,20 +451,11 @@ beforeEach(() => {
   mockedAuth.mockReset();
   mockedAuthContext.mockReset();
   mockedUserFindUnique.mockReset();
-  for (const mock of [mockedJobFindUnique, outerJobUpdateMany, mockedTransaction, ...Object.values(tx).flatMap((m) => Object.values(m))]) {
+  for (const mock of [mockedJobFindUnique, outerJobUpdateMany, mockedTransaction, tx.$queryRaw, ...[tx.importJob, tx.importRow, tx.product, tx.priceHistory, tx.productHistory].flatMap((m) => Object.values(m) as ReturnType<typeof vi.fn>[])]) {
     vi.mocked(mock).mockReset();
   }
   installDb();
-  vi.mocked(loadMasterCaches).mockResolvedValue({
-    categories: new Map([["刀", "category-katana"]]),
-    swordEras: new Map([["新刀", "sword-era-shinto"]]),
-    makers: new Map(),
-    appraisers: new Map(),
-    grades: new Map(),
-    periods: new Map(),
-    provinces: new Map(),
-    ranks: new Map(),
-  });
+  vi.mocked(loadMasterCaches).mockResolvedValue(MASTERS);
   consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -420,7 +469,7 @@ describe("confirmImport: 店舗間の認可", () => {
     signInAs(SESSION_A);
     seedBothShopJobs();
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual({ success: "取込を確定しました。" });
     expect(revalidatePath).toHaveBeenCalledWith("/[locale]/dashboard/products", "page");
@@ -429,20 +478,18 @@ describe("confirmImport: 店舗間の認可", () => {
     expect(mockedJobFindUnique).toHaveBeenCalledWith({ where: { id: JOB_A.id, shopId: SHOP_A.id }, include: { rows: true } });
     expect(tx.importJob.updateMany.mock.calls.map(([args]) => args)).toEqual([
       { where: { id: JOB_A.id, shopId: SHOP_A.id, status: "PENDING" }, data: { status: "PROCESSING" } },
-      { where: { id: JOB_A.id, shopId: SHOP_A.id, status: "PROCESSING" }, data: { status: "COMPLETED", completedAt: expect.any(Date) } },
+      { where: { id: JOB_A.id, shopId: SHOP_A.id, status: "PROCESSING" }, data: { status: "COMPLETED", completedAt: expect.any(Date), mode: "PARTIAL", soldCount: 0, relistedCount: 0 } },
     ]);
     expect(tx.importJob.update).not.toHaveBeenCalled();
-    expect(tx.product.findUnique).toHaveBeenCalledWith({
-      where: { shopId_productCode: { shopId: SHOP_A.id, productCode: "TEST-001" } },
-    });
-    expect(tx.product.create.mock.calls[0][0].data).toMatchObject({
+    expect(tx.product.findMany).toHaveBeenCalledWith({ where: { shopId: SHOP_A.id } });
+    expect(tx.product.createMany.mock.calls[0][0].data[0]).toMatchObject({
       shopId: SHOP_A.id,
       productCode: "TEST-001",
       createdById: USER_A.id,
       status: "ACTIVE",
     });
-    expect(tx.priceHistory.create.mock.calls[0][0].data).toEqual({ productId: createdId(SHOP_A.id), oldPrice: null, newPrice: 1500000 });
-    expect(tx.productHistory.create.mock.calls[0][0].data).toMatchObject({
+    expect(tx.priceHistory.createMany.mock.calls[0][0].data[0]).toEqual({ productId: createdId(SHOP_A.id), oldPrice: null, newPrice: 1500000 });
+    expect(tx.productHistory.createMany.mock.calls[0][0].data[0]).toMatchObject({
       productId: createdId(SHOP_A.id),
       action: "IMPORT",
       changedById: USER_A.id,
@@ -461,7 +508,7 @@ describe("confirmImport: 店舗間の認可", () => {
     signInAs(session);
     seedBothShopJobs();
 
-    const result = await confirmImport(otherJob.id);
+    const result = await confirm(otherJob.id);
 
     expect(result).toEqual(NOT_FOUND);
     // F-06: 取得条件はセッションのshopIdで絞られ、他店舗のジョブ（と行）はDB取得の時点でnullになる
@@ -484,7 +531,7 @@ describe("confirmImport: 店舗間の認可", () => {
     denyAuth("UNAUTHENTICATED");
     seedBothShopJobs();
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual({ error: "認証が必要です。" });
     expect(mockedJobFindUnique).not.toHaveBeenCalled();
@@ -495,7 +542,7 @@ describe("confirmImport: 店舗間の認可", () => {
     denyAuth(reason);
     seedBothShopJobs();
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual({ error: "認証が必要です。" });
     expect(mockedJobFindUnique).not.toHaveBeenCalled();
@@ -506,7 +553,7 @@ describe("confirmImport: 店舗間の認可", () => {
     signInAs(SESSION_A);
     seedBothShopJobs();
 
-    const result = await confirmImport(MISSING_ID);
+    const result = await confirm(MISSING_ID);
 
     expect(result).toEqual(NOT_FOUND);
     expect(mockedJobFindUnique).toHaveBeenCalledWith({ where: { id: MISSING_ID, shopId: SHOP_A.id }, include: { rows: true } });
@@ -517,8 +564,8 @@ describe("confirmImport: 店舗間の認可", () => {
     signInAs(SESSION_A);
     seedBothShopJobs();
 
-    const otherShop = await confirmImport(JOB_B.id);
-    const missing = await confirmImport(MISSING_ID);
+    const otherShop = await confirm(JOB_B.id);
+    const missing = await confirm(MISSING_ID);
 
     expect(otherShop).toEqual(missing);
     expect(otherShop).toEqual(NOT_FOUND);
@@ -530,7 +577,7 @@ describe("confirmImport: 店舗間の認可", () => {
     seedBothShopJobs();
     mockedJobFindUnique.mockResolvedValue(structuredClone(job(JOB_B.id)) as never);
 
-    const result = await confirmImport(JOB_B.id);
+    const result = await confirm(JOB_B.id);
 
     expect(result).toEqual(NOT_FOUND);
     expect(loadMasterCaches).not.toHaveBeenCalled();
@@ -541,7 +588,7 @@ describe("confirmImport: 店舗間の認可", () => {
     signInAs(SESSION_A);
     seedBothShopJobs(status);
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual(ALREADY_PROCESSED);
     expectNoWrites();
@@ -555,14 +602,14 @@ describe("confirmImport: 同じproduct_codeが両店舗にある場合の分離"
     seedBothShopJobs();
     seedProducts([existingProduct(PRODUCT_B, 900000)]);
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result.success).toBeDefined();
-    expect(tx.product.findUnique).toHaveBeenCalledTimes(1);
-    expect(tx.product.findUnique.mock.calls[0][0].where.shopId_productCode.shopId).toBe(SHOP_A.id);
+    expect(tx.product.findMany).toHaveBeenCalledTimes(1);
+    expect(tx.product.findMany.mock.calls[0][0].where.shopId).toBe(SHOP_A.id);
     expect(tx.product.update).not.toHaveBeenCalled();
-    expect(tx.product.create.mock.calls[0][0].data.shopId).toBe(SHOP_A.id);
-    const writes = JSON.stringify([tx.product.create, tx.priceHistory.create, tx.productHistory.create].map((m) => m.mock.calls));
+    expect(tx.product.createMany.mock.calls[0][0].data[0].shopId).toBe(SHOP_A.id);
+    const writes = JSON.stringify([tx.product.createMany, tx.priceHistory.createMany, tx.productHistory.createMany].map((m) => m.mock.calls));
     expect(writes).not.toContain(PRODUCT_B.id);
     expect(writes).not.toContain(SHOP_B.id);
     expect(db.state.products.get(PRODUCT_B.id)).toMatchObject({ price: 900000 });
@@ -573,15 +620,15 @@ describe("confirmImport: 同じproduct_codeが両店舗にある場合の分離"
     seedBothShopJobs();
     seedProducts([existingProduct(PRODUCT_A, 1200000), existingProduct(PRODUCT_B, 900000)]);
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result.success).toBeDefined();
-    expect(tx.product.create).not.toHaveBeenCalled();
+    expect(tx.product.createMany).not.toHaveBeenCalled();
     expect(tx.product.update).toHaveBeenCalledTimes(1);
     expect(tx.product.update.mock.calls[0][0].where).toEqual({ id: PRODUCT_A.id });
-    expect(tx.priceHistory.create.mock.calls[0][0].data).toEqual({ productId: PRODUCT_A.id, oldPrice: 1200000, newPrice: 1500000 });
-    expect(tx.productHistory.create.mock.calls[0][0].data.productId).toBe(PRODUCT_A.id);
-    const writes = JSON.stringify([tx.product.update, tx.priceHistory.create, tx.productHistory.create].map((m) => m.mock.calls));
+    expect(tx.priceHistory.createMany.mock.calls[0][0].data[0]).toEqual({ productId: PRODUCT_A.id, oldPrice: 1200000, newPrice: 1500000 });
+    expect(tx.productHistory.createMany.mock.calls[0][0].data[0].productId).toBe(PRODUCT_A.id);
+    const writes = JSON.stringify([tx.product.update, tx.priceHistory.createMany, tx.productHistory.createMany].map((m) => m.mock.calls));
     expect(writes).not.toContain(PRODUCT_B.id);
     expect(db.state.products.get(PRODUCT_B.id)).toMatchObject({ price: 900000 });
   });
@@ -591,13 +638,13 @@ describe("confirmImport: 同じproduct_codeが両店舗にある場合の分離"
     seedBothShopJobs();
     seedProducts([existingProduct(PRODUCT_A, 1200000), existingProduct(PRODUCT_B, 900000)]);
 
-    const result = await confirmImport(JOB_B.id);
+    const result = await confirm(JOB_B.id);
 
     expect(result.success).toBeDefined();
     expect(tx.importJob.updateMany.mock.calls[0][0].where).toEqual({ id: JOB_B.id, shopId: SHOP_B.id, status: "PENDING" });
-    expect(tx.product.findUnique.mock.calls[0][0].where.shopId_productCode.shopId).toBe(SHOP_B.id);
+    expect(tx.product.findMany.mock.calls[0][0].where.shopId).toBe(SHOP_B.id);
     expect(tx.product.update.mock.calls[0][0].where).toEqual({ id: PRODUCT_B.id });
-    const writes = JSON.stringify([tx.product.update, tx.priceHistory.create, tx.productHistory.create].map((m) => m.mock.calls));
+    const writes = JSON.stringify([tx.product.update, tx.priceHistory.createMany, tx.productHistory.createMany].map((m) => m.mock.calls));
     expect(writes).not.toContain(PRODUCT_A.id);
     expect(db.state.products.get(PRODUCT_A.id)).toMatchObject({ price: 1200000 });
   });
@@ -614,13 +661,13 @@ describe("confirmImport: 既存の確定処理の回帰", () => {
       ],
     });
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result.success).toBeDefined();
     expect(tx.importRow.update).toHaveBeenCalledTimes(1);
     expect(tx.importRow.update.mock.calls[0][0]).toMatchObject({ where: { id: "row-stale" }, data: { status: "ERROR" } });
-    expect(tx.product.create).toHaveBeenCalledTimes(1);
-    expect(tx.product.create.mock.calls[0][0].data.productCode).toBe("TEST-001");
+    expect(tx.product.createMany).toHaveBeenCalledTimes(1);
+    expect(tx.product.createMany.mock.calls[0][0].data[0].productCode).toBe("TEST-001");
     expect(tx.importJob.updateMany.mock.calls.map(([args]) => args.data.status)).toEqual(["PROCESSING", "COMPLETED"]);
     const rows = job(JOB_A.id).rows;
     expect(rows.find((r) => r.id === "row-stale")).toMatchObject({ status: "ERROR", message: expect.stringContaining("削除済み種類") });
@@ -633,7 +680,7 @@ describe("confirmImport: 既存の確定処理の回帰", () => {
     signInAs(SESSION_A);
     seedJob(JOB_A);
 
-    await confirmImport(JOB_A.id);
+    await confirm(JOB_A.id);
 
     expect(db.state.products.get(createdId(SHOP_A.id))).toMatchObject({
       shopId: SHOP_A.id,
@@ -647,7 +694,7 @@ describe("confirmImport: 既存の確定処理の回帰", () => {
     expect(db.state.priceHistories).toEqual([{ productId: createdId(SHOP_A.id), oldPrice: null, newPrice: 1500000 }]);
     expect(db.state.productHistories).toHaveLength(1);
     expect(db.state.productHistories[0]).toMatchObject({ action: "IMPORT", changedById: USER_A.id });
-    expect(tx.productHistory.create.mock.calls[0][0].data.oldValue).toBe(Prisma.JsonNull);
+    expect(tx.productHistory.createMany.mock.calls[0][0].data[0].oldValue).toBe(Prisma.JsonNull);
   });
 
   it("既存商品: 項目と価格を更新し、変更前後をProductHistoryに記録する", async () => {
@@ -655,7 +702,7 @@ describe("confirmImport: 既存の確定処理の回帰", () => {
     seedJob(JOB_A);
     seedProducts([existingProduct(PRODUCT_A, 1200000)]);
 
-    await confirmImport(JOB_A.id);
+    await confirm(JOB_A.id);
 
     expect(db.state.products.get(PRODUCT_A.id)).toMatchObject({ title: "テスト刀", price: 1500000, updatedById: USER_A.id });
     expect(db.state.priceHistories).toEqual([{ productId: PRODUCT_A.id, oldPrice: 1200000, newPrice: 1500000 }]);
@@ -668,18 +715,6 @@ describe("confirmImport: 既存の確定処理の回帰", () => {
     });
   });
 
-  it("SOLD商品: statusはSOLDのまま、既存仕様どおり項目・価格を更新しPriceHistoryも作る", async () => {
-    signInAs(SESSION_A);
-    seedJob(JOB_A);
-    seedProducts([{ ...existingProduct(PRODUCT_A, 1200000), status: "SOLD" }]);
-
-    await confirmImport(JOB_A.id);
-
-    expect(tx.product.update.mock.calls[0][0].data).not.toHaveProperty("status");
-    expect(db.state.products.get(PRODUCT_A.id)).toMatchObject({ status: "SOLD", price: 1500000 });
-    expect(db.state.priceHistories).toEqual([{ productId: PRODUCT_A.id, oldPrice: 1200000, newPrice: 1500000 }]);
-  });
-
   it.each([
     ["既存商品で価格が同じ", 1500000, "1500000", 0],
     ["既存商品で価格が変わる", 1200000, "1500000", 1],
@@ -689,7 +724,7 @@ describe("confirmImport: 既存の確定処理の回帰", () => {
     seedJob(JOB_A, { rows: [successRow(JOB_A, { ...RAW_ROW, price: newPriceRaw })] });
     seedProducts([existingProduct(PRODUCT_A, oldPrice)]);
 
-    await confirmImport(JOB_A.id);
+    await confirm(JOB_A.id);
 
     expect(db.state.priceHistories).toHaveLength(expected);
     // ProductHistory(IMPORT)は価格の変化に関係なく作成する
@@ -700,7 +735,7 @@ describe("confirmImport: 既存の確定処理の回帰", () => {
     signInAs(SESSION_A);
     seedJob(JOB_A, { rows: [successRow(JOB_A, { ...RAW_ROW, price: "" })] });
 
-    await confirmImport(JOB_A.id);
+    await confirm(JOB_A.id);
 
     expect(db.state.products.get(createdId(SHOP_A.id))).toMatchObject({ price: null });
     expect(db.state.priceHistories).toHaveLength(0);
@@ -711,7 +746,7 @@ describe("confirmImport: 既存の確定処理の回帰", () => {
     signInAs(SESSION_A);
     seedJob(JOB_A);
 
-    await confirmImport(JOB_A.id);
+    await confirm(JOB_A.id);
 
     expect(mockedTransaction.mock.calls[0][1]).toEqual({ timeout: 30000 });
   });
@@ -722,14 +757,14 @@ describe("confirmImport: 実行権の取得（F-04）", () => {
     signInAs(SESSION_A);
     seedJob(JOB_A);
 
-    await confirmImport(JOB_A.id);
+    await confirm(JOB_A.id);
 
     expect(tx.importJob.updateMany.mock.calls[0][0]).toEqual({
       where: { id: JOB_A.id, shopId: SHOP_A.id, status: "PENDING" },
       data: { status: "PROCESSING" },
     });
     const firstWriteOrder = Math.min(
-      ...[tx.importRow.update, tx.product.create, tx.product.update, tx.priceHistory.create, tx.productHistory.create].flatMap(
+      ...[tx.importRow.update, tx.product.createMany, tx.product.update, tx.priceHistory.createMany, tx.productHistory.createMany].flatMap(
         (m) => m.mock.invocationCallOrder,
       ),
     );
@@ -744,7 +779,7 @@ describe("confirmImport: 実行権の取得（F-04）", () => {
     mockedJobFindUnique.mockResolvedValueOnce(structuredClone(job(JOB_A.id)) as never);
     Object.assign(job(JOB_A.id), { status: "COMPLETED", completedAt });
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual(ALREADY_PROCESSED);
     await expect(tx.importJob.updateMany.mock.results[0].value).resolves.toEqual({ count: 0 });
@@ -762,7 +797,7 @@ describe("confirmImport: 実行権の取得（F-04）", () => {
       return { count: 2 };
     });
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual(ALREADY_PROCESSED);
     expectNoCsvReflection();
@@ -784,12 +819,12 @@ describe("confirmImport: 失敗時の状態遷移（F-04）", () => {
     // 3行目（既存商品の更新）で失敗させる
     tx.product.update.mockRejectedValueOnce(new Error("product update failed"));
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual(CONFIRM_FAILED);
     // 途中までの書き込み（ERROR更新・新規作成・履歴）は実行されたが、commitされていない
     expect(tx.importRow.update).toHaveBeenCalledTimes(1);
-    expect(tx.product.create).toHaveBeenCalledTimes(1);
+    expect(tx.product.createMany).toHaveBeenCalledTimes(1);
     expect(db.state.products.has(createdId(SHOP_A.id, "NEW-001"))).toBe(false);
     expect(db.state.products.get(PRODUCT_A.id)).toMatchObject({ price: 1200000, title: "既存の刀" });
     expect(db.state.priceHistories).toHaveLength(0);
@@ -806,15 +841,15 @@ describe("confirmImport: 失敗時の状態遷移（F-04）", () => {
   });
 
   it.each([
-    ["ProductHistory作成", () => tx.productHistory.create.mockRejectedValueOnce(new Error("history failed"))],
-    ["PriceHistory作成", () => tx.priceHistory.create.mockRejectedValueOnce(new Error("price history failed"))],
-    ["Product作成", () => tx.product.create.mockRejectedValueOnce(new Error("create failed"))],
+    ["ProductHistory作成", () => tx.productHistory.createMany.mockRejectedValueOnce(new Error("history failed"))],
+    ["PriceHistory作成", () => tx.priceHistory.createMany.mockRejectedValueOnce(new Error("price history failed"))],
+    ["Product作成", () => tx.product.createMany.mockRejectedValueOnce(new Error("create failed"))],
   ])("実行権取得後の%sの失敗でもrollbackされ、ジョブはFAILEDになる", async (_label, inject) => {
     signInAs(SESSION_A);
     seedJob(JOB_A);
     inject();
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual(CONFIRM_FAILED);
     expect(db.state.products.size).toBe(0);
@@ -827,17 +862,17 @@ describe("confirmImport: 失敗時の状態遷移（F-04）", () => {
     signInAs(SESSION_A);
     seedJob(JOB_A);
     // 反映中にジョブの状態が想定外に変わった状況を、トランザクション内の状態で再現する
-    tx.productHistory.create.mockImplementationOnce(async (args: { data: ProductHistoryState }) => {
+    tx.productHistory.createMany.mockImplementationOnce(async (args: { data: ProductHistoryState[] }) => {
       current().jobs.get(JOB_A.id)!.status = "FAILED";
-      current().productHistories.push(args.data);
-      return args.data;
+      current().productHistories.push(...args.data);
+      return { count: args.data.length };
     });
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual(CONFIRM_FAILED);
     await expect(tx.importJob.updateMany.mock.results[1].value).resolves.toEqual({ count: 0 });
-    expect(tx.product.create).toHaveBeenCalledTimes(1);
+    expect(tx.product.createMany).toHaveBeenCalledTimes(1);
     expect(db.state.products.size).toBe(0);
     expect(db.state.productHistories).toHaveLength(0);
     expect(job(JOB_A.id)).toMatchObject({ status: "FAILED", completedAt: expect.any(Date) });
@@ -848,7 +883,7 @@ describe("confirmImport: 失敗時の状態遷移（F-04）", () => {
     seedJob(JOB_A);
     tx.importJob.updateMany.mockRejectedValueOnce(new Error("Transaction already closed: timeout"));
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual(CONFIRM_FAILED);
     expectNoCsvReflection();
@@ -858,7 +893,7 @@ describe("confirmImport: 失敗時の状態遷移（F-04）", () => {
   it("COMPLETED済みのジョブを、実行権を取得できなかった後続リクエストの失敗でFAILEDに上書きしない", async () => {
     seedJob(JOB_A);
     signInAs(SESSION_A);
-    await confirmImport(JOB_A.id);
+    await confirm(JOB_A.id);
     const completedAt = job(JOB_A.id).completedAt;
     expect(job(JOB_A.id).status).toBe("COMPLETED");
     vi.clearAllMocks();
@@ -867,7 +902,7 @@ describe("confirmImport: 失敗時の状態遷移（F-04）", () => {
     mockedJobFindUnique.mockResolvedValueOnce({ ...structuredClone(job(JOB_A.id)), status: "PENDING" } as never);
     tx.importJob.updateMany.mockRejectedValueOnce(new Error("Transaction already closed: timeout"));
     signInAs(SESSION_A2);
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual(CONFIRM_FAILED);
     expect(outerJobUpdateMany).not.toHaveBeenCalled();
@@ -878,10 +913,10 @@ describe("confirmImport: 失敗時の状態遷移（F-04）", () => {
   it("FAILEDへの更新自体が失敗した場合は、既存どおり例外をそのまま投げ、再試行しない（ジョブはPENDINGのまま）", async () => {
     signInAs(SESSION_A);
     seedJob(JOB_A);
-    tx.productHistory.create.mockRejectedValueOnce(new Error("history failed"));
+    tx.productHistory.createMany.mockRejectedValueOnce(new Error("history failed"));
     outerJobUpdateMany.mockRejectedValueOnce(new Error("failed to record FAILED"));
 
-    await expect(confirmImport(JOB_A.id)).rejects.toThrow("failed to record FAILED");
+    await expect(confirm(JOB_A.id)).rejects.toThrow("failed to record FAILED");
 
     expect(outerJobUpdateMany).toHaveBeenCalledTimes(1);
     expect(job(JOB_A.id)).toMatchObject({ status: "PENDING", completedAt: null });
@@ -916,7 +951,7 @@ describe("confirmImport: 同時確定（F-04、モック上の再現）", () => 
         .map(([, value]) => value),
     );
     expect(claims).toEqual([{ count: 1 }, { count: 0 }]);
-    expect(tx.product.create).toHaveBeenCalledTimes(1);
+    expect(tx.product.createMany).toHaveBeenCalledTimes(1);
     expect(tx.product.update).toHaveBeenCalledTimes(1);
     expect(tx.importRow.update).toHaveBeenCalledTimes(1);
     expect(db.state.products.size).toBe(2);
@@ -938,7 +973,7 @@ describe("confirmImport: 同時確定（F-04、モック上の再現）", () => 
 
     expect(results.filter((r) => r.success)).toHaveLength(1);
     expect(results.filter((r) => r.error)).toEqual([ALREADY_PROCESSED, ALREADY_PROCESSED]);
-    expect(tx.product.create).toHaveBeenCalledTimes(1);
+    expect(tx.product.createMany).toHaveBeenCalledTimes(1);
     expect(tx.importRow.update).toHaveBeenCalledTimes(1);
     expect(db.state.priceHistories).toHaveLength(2);
     expect(db.state.productHistories).toHaveLength(2);
@@ -961,11 +996,11 @@ describe("confirmImport: 同時確定（F-04、モック上の再現）", () => 
     signInOnceAs(SESSION_A);
     signInOnceAs(SESSION_A2);
     holdReads = true;
-    const requestA = confirmImport(JOB_A.id);
-    const requestB = confirmImport(JOB_A.id);
+    const requestA = confirm(JOB_A.id);
+    const requestB = confirm(JOB_A.id);
     await flush();
     expect(heldReads).toHaveLength(2);
-    tx.productHistory.create.mockRejectedValueOnce(new Error("history failed"));
+    tx.productHistory.createMany.mockRejectedValueOnce(new Error("history failed"));
 
     heldReads[0]();
     const resultA = await requestA;
@@ -987,13 +1022,13 @@ describe("confirmImport: 同時確定（F-04、モック上の再現）", () => 
     signInOnceAs(SESSION_A);
     signInOnceAs(SESSION_A2);
     let failA!: () => void;
-    tx.productHistory.create.mockImplementationOnce(async () => {
+    tx.productHistory.createMany.mockImplementationOnce(async () => {
       await new Promise<void>((resolve) => (failA = resolve));
       throw new Error("history failed");
     });
     holdReads = true;
-    const requestA = confirmImport(JOB_A.id);
-    const requestB = confirmImport(JOB_A.id);
+    const requestA = confirm(JOB_A.id);
+    const requestB = confirm(JOB_A.id);
     await flush();
     expect(heldReads).toHaveLength(2);
 
@@ -1024,7 +1059,7 @@ describe("confirmImport: 同時確定（F-04、モック上の再現）", () => 
     signInOnceAs(SESSION_A);
     signInOnceAs(SESSION_B);
     holdReads = true;
-    const requests = Promise.all([confirmImport(JOB_A.id), confirmImport(JOB_A.id)]);
+    const requests = Promise.all([confirm(JOB_A.id), confirm(JOB_A.id)]);
     await flush();
     heldReads.splice(0).forEach((release) => release());
     const [own, other] = await requests;
@@ -1042,8 +1077,8 @@ describe("confirmImport: DB由来の認可コンテキスト（F-01-C）", () =>
     seedBothShopJobs();
     mockedAuthContext.mockResolvedValue({ ok: true, context: { userId: USER_A.id, shopId: SHOP_B.id, role: "STORE" } });
 
-    const former = await confirmImport(JOB_A.id);
-    const own = await confirmImport(JOB_B.id);
+    const former = await confirm(JOB_A.id);
+    const own = await confirm(JOB_B.id);
 
     expect(former).toEqual(NOT_FOUND);
     expect(mockedJobFindUnique).toHaveBeenCalledWith({ where: { id: JOB_A.id, shopId: SHOP_B.id }, include: { rows: true } });
@@ -1053,11 +1088,9 @@ describe("confirmImport: DB由来の認可コンテキスト（F-01-C）", () =>
       { id: JOB_B.id, shopId: SHOP_B.id, status: "PENDING" },
       { id: JOB_B.id, shopId: SHOP_B.id, status: "PROCESSING" },
     ]);
-    expect(tx.product.findUnique).toHaveBeenCalledWith({
-      where: { shopId_productCode: { shopId: SHOP_B.id, productCode: "TEST-001" } },
-    });
-    expect(tx.product.create.mock.calls[0][0].data).toMatchObject({ shopId: SHOP_B.id, createdById: USER_A.id });
-    expect(tx.productHistory.create.mock.calls[0][0].data.changedById).toBe(USER_A.id);
+    expect(tx.product.findMany).toHaveBeenCalledWith({ where: { shopId: SHOP_B.id } });
+    expect(tx.product.createMany.mock.calls[0][0].data[0]).toMatchObject({ shopId: SHOP_B.id, createdById: USER_A.id });
+    expect(tx.productHistory.createMany.mock.calls[0][0].data[0].changedById).toBe(USER_A.id);
     expect(job(JOB_A.id).status).toBe("PENDING");
     expect(job(JOB_B.id).status).toBe("COMPLETED");
   });
@@ -1065,9 +1098,9 @@ describe("confirmImport: DB由来の認可コンテキスト（F-01-C）", () =>
   it("claim後の失敗時のFAILED記録も、DB由来のshopIdを条件にする", async () => {
     seedBothShopJobs();
     mockedAuthContext.mockResolvedValue({ ok: true, context: { userId: USER_A.id, shopId: SHOP_B.id, role: "STORE" } });
-    tx.productHistory.create.mockRejectedValueOnce(new Error("history failed"));
+    tx.productHistory.createMany.mockRejectedValueOnce(new Error("history failed"));
 
-    const result = await confirmImport(JOB_B.id);
+    const result = await confirm(JOB_B.id);
 
     expect(result).toEqual(CONFIRM_FAILED);
     expect(outerJobUpdateMany).toHaveBeenCalledWith({
@@ -1081,8 +1114,8 @@ describe("confirmImport: DB由来の認可コンテキスト（F-01-C）", () =>
     seedBothShopJobs();
     useRealAuthContext(SESSION_A, { id: USER_A.id, shopId: SHOP_B.id, role: "STORE", shop: { isActive: true } });
 
-    const former = await confirmImport(JOB_A.id);
-    const own = await confirmImport(JOB_B.id);
+    const former = await confirm(JOB_A.id);
+    const own = await confirm(JOB_B.id);
 
     expect(former).toEqual(NOT_FOUND);
     expect(own.success).toBeDefined();
@@ -1100,7 +1133,7 @@ describe("confirmImport: DB由来の認可コンテキスト（F-01-C）", () =>
     seedBothShopJobs();
     useRealAuthContext(SESSION_A, dbUser);
 
-    const result = await confirmImport(JOB_A.id);
+    const result = await confirm(JOB_A.id);
 
     expect(result).toEqual({ error: "認証が必要です。" });
     expect(mockedJobFindUnique).not.toHaveBeenCalled();
@@ -1114,7 +1147,7 @@ describe("confirmImport: DB由来の認可コンテキスト（F-01-C）", () =>
     mockedAuth.mockResolvedValue(SESSION_A);
     mockedAuthContext.mockRejectedValue(new Error("db down"));
 
-    await expect(confirmImport(JOB_A.id)).rejects.toThrow("db down");
+    await expect(confirm(JOB_A.id)).rejects.toThrow("db down");
     expect(mockedJobFindUnique).not.toHaveBeenCalled();
     expectNoWrites();
     expect(job(JOB_A.id).status).toBe("PENDING");
@@ -1124,9 +1157,209 @@ describe("confirmImport: DB由来の認可コンテキスト（F-01-C）", () =>
     seedBothShopJobs();
     signInAs(SESSION_A);
 
-    await confirmImport(JOB_A.id);
+    await confirm(JOB_A.id);
 
     expect(mockedAuthContext).toHaveBeenCalledTimes(1);
     expect(mockedAuth).not.toHaveBeenCalled();
+  });
+});
+
+const DAY = (n: number) => new Date(Date.UTC(2026, 9, n));
+const OTHER = { ...existingProduct(PRODUCT_A, 500000), id: "product-a-other", productCode: "OTHER-001" };
+
+describe("confirmImport: 全在庫・追加と更新だけ", () => {
+  it("全在庫: ファイルにない販売中の自店の商品だけを SOLD にし、取込のIDを履歴に残す", async () => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+    const soldBefore = { ...OTHER, id: "product-a-sold", productCode: "SOLD-001", status: "SOLD" as const, soldAt: DAY(1) };
+    seedProducts([existingProduct(PRODUCT_A, 1500000), OTHER, soldBefore, existingProduct(PRODUCT_B, 900000)]);
+
+    expect(await confirm(JOB_A.id, "FULL")).toEqual({ success: "取込を確定しました。" });
+
+    const { completedAt } = job(JOB_A.id);
+    expect(job(JOB_A.id)).toMatchObject({ status: "COMPLETED", mode: "FULL", soldCount: 1, relistedCount: 0 });
+    expect(db.state.products.get(OTHER.id)).toMatchObject({ status: "SOLD", soldAt: completedAt, price: 500000, updatedById: USER_A.id });
+    expect(db.state.products.get(PRODUCT_A.id)).toMatchObject({ status: "ACTIVE" });
+    expect(db.state.products.get(soldBefore.id)).toMatchObject({ status: "SOLD", soldAt: DAY(1) });
+    expect(db.state.products.get(PRODUCT_B.id)).toMatchObject({ status: "ACTIVE" });
+    expect(db.state.productHistories.filter((h) => h.action === "STATUS_CHANGE")).toEqual([
+      {
+        productId: OTHER.id,
+        action: "STATUS_CHANGE",
+        changedById: USER_A.id,
+        oldValue: { status: "ACTIVE" },
+        newValue: { status: "SOLD", soldAt: completedAt!.toISOString(), importJobId: JOB_A.id },
+      },
+    ]);
+  });
+
+  it("追加・更新だけ: ファイルにない商品を SOLD にしない", async () => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+    seedProducts([OTHER]);
+
+    await confirm(JOB_A.id, "PARTIAL");
+
+    expect(db.state.products.get(OTHER.id)).toMatchObject({ status: "ACTIVE", soldAt: null });
+    expect(tx.product.updateMany).not.toHaveBeenCalled();
+    expect(job(JOB_A.id)).toMatchObject({ mode: "PARTIAL", soldCount: 0 });
+  });
+
+  it("全在庫: エラーの行の商品は SOLD にしない", async () => {
+    signInAs(SESSION_A);
+    const errorRow = { ...successRow(JOB_A, { ...RAW_ROW, product_code: "OTHER-001" }, "row-error", 3), status: "ERROR" };
+    seedJob(JOB_A, { rows: [successRow(JOB_A), errorRow] });
+    seedProducts([OTHER]);
+
+    await confirm(JOB_A.id, "FULL");
+
+    expect(db.state.products.get(OTHER.id)).toMatchObject({ status: "ACTIVE", price: 500000 });
+    expect(job(JOB_A.id)).toMatchObject({ status: "COMPLETED", soldCount: 0 });
+  });
+
+  it.each(["FULL", "PARTIAL"] as const)("SOLD の商品が載っていたら販売中に戻し、前の販売日時を履歴に残す（%s）", async (mode) => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+    seedProducts([{ ...existingProduct(PRODUCT_A, 1200000), status: "SOLD", soldAt: DAY(2) }]);
+
+    await confirm(JOB_A.id, mode);
+
+    expect(db.state.products.get(PRODUCT_A.id)).toMatchObject({ status: "ACTIVE", soldAt: null, price: 1500000 });
+    expect(db.state.priceHistories).toEqual([{ productId: PRODUCT_A.id, oldPrice: 1200000, newPrice: 1500000 }]);
+    expect(db.state.productHistories.map((h) => h.action)).toEqual(["IMPORT", "STATUS_CHANGE"]);
+    expect(db.state.productHistories[1]).toMatchObject({
+      oldValue: { status: "SOLD", soldAt: DAY(2).toISOString() },
+      newValue: { status: "ACTIVE", soldAt: null, importJobId: JOB_A.id },
+    });
+    expect(job(JOB_A.id)).toMatchObject({ relistedCount: 1, soldCount: 0 });
+  });
+
+  it("内容が変わらない商品は、書き換えず、履歴も増やさない", async () => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+    seedProducts([{ ...existingProduct(PRODUCT_A, 1500000), title: RAW_ROW.name }]);
+
+    await confirm(JOB_A.id, "FULL");
+
+    expect(tx.product.update).not.toHaveBeenCalled();
+    expect(db.state.productHistories).toHaveLength(0);
+    expect(db.state.priceHistories).toHaveLength(0);
+    expect(job(JOB_A.id)).toMatchObject({ status: "COMPLETED" });
+  });
+
+  it("501件を SOLD にするときは、分けて書き、すべて反映する", async () => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+    seedProducts(Array.from({ length: 501 }, (_, i) => ({ ...OTHER, id: `p-${i}`, productCode: `P-${i}` })));
+
+    await confirm(JOB_A.id, "FULL");
+
+    expect(tx.product.updateMany.mock.calls.map(([args]) => args.where.id.in.length)).toEqual([500, 1]);
+    expect(job(JOB_A.id)).toMatchObject({ soldCount: 501 });
+    expect(db.state.productHistories.filter((h) => h.action === "STATUS_CHANGE")).toHaveLength(501);
+  });
+
+  it("SOLD にできた件数が合わなければ、すべて rollback して FAILED にする", async () => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+    seedProducts([OTHER]);
+    tx.product.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    expect(await confirm(JOB_A.id, "FULL")).toEqual(CONFIRM_FAILED);
+    expect(db.state.products.size).toBe(1);
+    expect(job(JOB_A.id)).toMatchObject({ status: "FAILED", mode: null, soldCount: null });
+  });
+});
+
+describe("confirmImport: 確定を止める条件（何も書かず、ジョブは PENDING のまま）", () => {
+  function expectBlocked() {
+    expectNoCsvReflection();
+    expect(job(JOB_A.id)).toMatchObject({ status: "PENDING", completedAt: null, mode: null });
+    expect(consoleError).not.toHaveBeenCalled();
+  }
+
+  it.each([undefined, {}, { mode: "ALL", planKey: "x" }, { mode: "FULL" }, { mode: "FULL", planKey: "" }])(
+    "種類やプレビューの値が不正（%j）なら、ジョブを検索せずに拒否する",
+    async (input) => {
+      signInAs(SESSION_A);
+      seedJob(JOB_A);
+
+      expect(await confirmImport(JOB_A.id, input as never)).toEqual({ error: "取込の種類を選んでください。" });
+      expect(mockedJobFindUnique).not.toHaveBeenCalled();
+      expectNoWrites();
+    },
+  );
+
+  it("商品コードが読めないエラーの行があると、全在庫では止め、追加・更新だけなら確定できる", async () => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A, { rows: [successRow(JOB_A), { ...successRow(JOB_A, RAW_ROW, "row-blank", 3), productCode: null, status: "ERROR" }] });
+    seedProducts([OTHER]);
+
+    expect((await confirm(JOB_A.id, "FULL")).error).toContain("商品コードが読めない行がある");
+    expectBlocked();
+    expect((await confirm(JOB_A.id, "PARTIAL")).success).toBeDefined();
+  });
+
+  it("アップロードの後に自店の別の取込が確定していると、全在庫では止め、追加・更新だけなら確定できる", async () => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+    seedProducts([OTHER]);
+    db.state.jobs.set("job-newer", { ...job(JOB_A.id), id: "job-newer", status: "COMPLETED", completedAt: DAY(5), rows: [] });
+
+    const result = await confirm(JOB_A.id, "FULL");
+    expect(result).toMatchObject({ planChanged: true, error: expect.stringContaining("別の取込が確定している") });
+    expectBlocked();
+    expect((await confirm(JOB_A.id, "PARTIAL")).success).toBeDefined();
+  });
+
+  it("他店の取込や、アップロードより前の自店の取込では止めない", async () => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+    db.state.jobs.set("job-older", { ...job(JOB_A.id), id: "job-older", status: "COMPLETED", completedAt: new Date("2026-09-30T00:00:00Z"), rows: [] });
+    db.state.jobs.set("job-other", { ...job(JOB_A.id), id: "job-other", shopId: SHOP_B.id, status: "COMPLETED", completedAt: DAY(5), rows: [] });
+
+    expect((await confirm(JOB_A.id, "FULL")).success).toBeDefined();
+  });
+
+  it("プレビューの後に商品が登録されて SOLD の対象が変わると止め、見直した後は確定できる", async () => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+    const planKey = previewKey(JOB_A.id, "FULL");
+    seedProducts([OTHER]);
+
+    const result = await confirmImport(JOB_A.id, { mode: "FULL", planKey });
+    expect(result).toMatchObject({ planChanged: true, error: expect.stringContaining("対象の商品が変わりました") });
+    expectBlocked();
+    expect(db.state.products.get(OTHER.id)).toMatchObject({ status: "ACTIVE" });
+    expect((await confirm(JOB_A.id, "FULL")).success).toBeDefined();
+  });
+
+  it("追加・更新だけのプレビューの値では、全在庫として確定できない", async () => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+
+    const result = await confirmImport(JOB_A.id, { mode: "FULL", planKey: previewKey(JOB_A.id, "PARTIAL") });
+    expect(result.planChanged).toBe(true);
+    expectBlocked();
+  });
+});
+
+describe("confirmImport: 同時の操作への対策", () => {
+  it("実行権の後、商品を読む前に、店舗の行 → 自店の商品の行の順にロックする", async () => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+
+    await confirm(JOB_A.id, "FULL");
+
+    const locks = tx.$queryRaw.mock.calls.map(([sql, ...values]) => [(sql as string[]).join("?"), values]);
+    expect(locks).toEqual([
+      ['SELECT "id" FROM "Shop" WHERE "id" = ? FOR UPDATE', [SHOP_A.id]],
+      ['SELECT "id" FROM "Product" WHERE "shopId" = ? ORDER BY "id" FOR UPDATE', [SHOP_A.id]],
+    ]);
+    const [claimOrder] = tx.importJob.updateMany.mock.invocationCallOrder;
+    const [readOrder] = tx.product.findMany.mock.invocationCallOrder;
+    const lockOrders = tx.$queryRaw.mock.invocationCallOrder;
+    expect(claimOrder).toBeLessThan(lockOrders[0]);
+    expect(lockOrders[1]).toBeLessThan(readOrder);
   });
 });
