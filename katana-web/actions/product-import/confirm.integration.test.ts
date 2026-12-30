@@ -23,6 +23,7 @@ vi.mock("@/lib/product-import/newerImport", async (importOriginal) => {
 import type { ImportMode, Prisma } from "@prisma/client";
 import { createProduct } from "@/actions/products/createProduct";
 import { markProductAsSold } from "@/actions/products/markSold";
+import { hideProduct, restoreProduct } from "@/actions/products/productVisibility";
 import { updateProduct } from "@/actions/products/updateProduct";
 import { getAuthContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
@@ -332,6 +333,58 @@ describe("confirmImport (integration, real Postgres)", () => {
     expect(await getProduct("A")).toMatchObject({ status: "ACTIVE" });
     expect(await getProduct("B")).toMatchObject({ status: "SOLD" });
     expect(await getJob(secondId)).toMatchObject({ status: "PENDING", mode: null });
+  });
+
+  it("非表示の商品は、全在庫の取込に載っていてもいなくても変わらず、戻すと元の状態に戻る", async () => {
+    const soldAt = new Date("2026-12-01T00:00:00Z");
+    const listed = await seedProduct("LISTED", 100, soldAt);
+    const missing = await seedProduct("MISSING", 200);
+    expect(await hideProduct(listed.id)).toEqual({ success: true });
+    expect(await hideProduct(missing.id)).toEqual({ success: true });
+    const jobId = await upload([{ code: "LISTED", price: 999 }]);
+
+    expect(await (await prepare(jobId, "FULL"))()).toEqual({ success: "取込を確定しました。" });
+
+    expect(await getJob(jobId)).toMatchObject({ status: "COMPLETED", soldCount: 0, relistedCount: 0 });
+    expect(await prisma.importRow.findMany({ where: { importJobId: jobId } })).toMatchObject([
+      { status: "SKIPPED", message: expect.stringContaining("非表示の商品") },
+    ]);
+    expect((await getProduct("LISTED")).deletedAt).not.toBeNull();
+
+    expect(await restoreProduct(listed.id)).toEqual({ success: true });
+    expect(await restoreProduct(missing.id)).toEqual({ success: true });
+    const after = await getProduct("LISTED");
+    expect(after).toMatchObject({ status: "SOLD", soldAt, price: 100, deletedAt: null, deletedById: null });
+    expect(after.histories.map((h) => h.action)).toEqual(["DELETE", "RESTORE"]);
+    expect(await getProduct("MISSING")).toMatchObject({ status: "ACTIVE", soldAt: null, price: 200, deletedAt: null });
+  });
+
+  it("確定の最中に、取込で変わる商品を非表示にしようとすると、確定を待ってから、何も書かずに止まる", async () => {
+    const product = await seedProduct("EDIT", 100);
+    const confirm = await prepare(await upload([{ code: "EDIT", price: 200 }]), "FULL");
+
+    const { confirmed, operated } = await overlapWithConfirm(confirm, () => hideProduct(product.id));
+
+    expect(confirmed.success).toBeDefined();
+    expect(operated).toEqual({ error: expect.stringContaining("ほかの操作で変更されました") });
+    const after = await getProduct("EDIT");
+    expect(after).toMatchObject({ price: 200, deletedAt: null });
+    expect(after.histories.map((h) => h.action)).toEqual(["IMPORT"]);
+  });
+
+  it("商品を非表示にしている最中に始めた確定は、それを待ち、対象が変わったとして何も書かずに止まる", async () => {
+    const product = await seedProduct("HIDE", 100);
+    const jobId = await upload([{ code: "HIDE", price: 200 }]);
+    const confirm = await prepare(jobId, "FULL");
+
+    const result = await confirmDuringTransaction(
+      (tx) => tx.product.update({ where: { id: product.id }, data: { deletedAt: new Date(), deletedById: userId } }),
+      confirm,
+    );
+
+    expect(result).toMatchObject({ planChanged: true, error: expect.stringContaining("対象の商品が変わりました") });
+    expect(await getProduct("HIDE")).toMatchObject({ price: 100, histories: [] });
+    expect(await getJob(jobId)).toMatchObject({ status: "PENDING", mode: null });
   });
 
   it(

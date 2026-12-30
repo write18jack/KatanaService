@@ -29,6 +29,7 @@ function product(productCode: string, values: Partial<ImportPlanProduct> = {}): 
     id: `id-${productCode}`,
     productCode,
     status: "ACTIVE",
+    deletedAt: null,
     title: "無銘",
     categoryId: "category-1",
     makerId: null,
@@ -145,6 +146,22 @@ describe("buildImportPlan：新規・更新・販売中に戻す", () => {
   });
 });
 
+describe("buildImportPlan：非表示の商品", () => {
+  const deletedAt = new Date("2026-12-30T00:00:00Z");
+
+  it.each(["ACTIVE", "SOLD"] as const)("載っていても、更新も再掲載も新規登録もしない（%s）", (status) => {
+    const hidden = product("A", { status, deletedAt });
+    const result = plan([row("A", { price: "5" })], [hidden]);
+    expect(result.hidden).toEqual([{ rowId: "row-A", product: hidden }]);
+    expect(result).toMatchObject({ matches: [], creates: [], sold: [] });
+  });
+
+  it("全在庫で載っていなくても SOLD にせず、販売中の件数にも数えない", () => {
+    const result = plan([row("A")], [product("A"), product("B", { deletedAt })]);
+    expect(result).toMatchObject({ sold: [], hidden: [], activeCount: 1 });
+  });
+});
+
 describe("isLargeSoldChange", () => {
   it.each([
     [0, 0, false],
@@ -164,6 +181,11 @@ describe("getImportPlanKey", () => {
   it("対象が同じなら、商品の並びや、ほかの商品の内容が変わっても同じ", () => {
     const key = getImportPlanKey(plan([row("A")], products));
     expect(getImportPlanKey(plan([row("A", { price: "5" })], [...products].reverse()))).toBe(key);
+  });
+
+  it("載っている商品が非表示になると変わる", () => {
+    const hidden = products.map((p) => (p.productCode === "A" ? { ...p, deletedAt: new Date() } : p));
+    expect(getImportPlanKey(plan([row("A")], hidden))).not.toBe(getImportPlanKey(plan([row("A")], products)));
   });
 
   it("SOLD になる商品・販売中に戻る商品・種類のどれかが違えば変わる", () => {

@@ -25,11 +25,12 @@ const masters: MasterCaches = {
   ranks: none,
 };
 
-function product(productCode: string, status: "ACTIVE" | "SOLD" = "ACTIVE") {
+function product(productCode: string, status: "ACTIVE" | "SOLD" = "ACTIVE", deletedAt: Date | null = null) {
   return {
     id: `id-${productCode}`,
     productCode,
     status,
+    deletedAt,
     title: "無銘",
     categoryId: "category-1",
     makerId: null,
@@ -55,11 +56,11 @@ function row(productCode: string | null, price = "1000", status: "SUCCESS" | "ER
   };
 }
 
-const PRODUCTS = [product("GONE"), product("RELIST", "SOLD"), product("SAME"), product("UPDATE")];
+const PRODUCTS = [product("GONE"), product("HIDDEN", "ACTIVE", new Date()), product("RELIST", "SOLD"), product("SAME"), product("UPDATE")];
 const job = {
   id: "job-1",
   createdAt: new Date("2026-12-30T00:00:00Z"),
-  rows: [row("NEW"), row("SAME"), row("UPDATE", "900"), row("RELIST"), row("BAD", "1", "SUCCESS", "廃止")],
+  rows: [row("NEW"), row("HIDDEN"), row("SAME"), row("UPDATE", "900"), row("RELIST"), row("BAD", "1", "SUCCESS", "廃止")],
 };
 
 beforeEach(() => {
@@ -73,14 +74,16 @@ describe("getImportPreview", () => {
     const preview = await getImportPreview("shop-1", job);
     const common = { createCount: 1, updateCount: 1, unchangedCount: 1, invalidCount: 1, activeCount: 3 };
     const relisted = [{ id: "id-RELIST", productCode: "RELIST", title: "無銘" }];
+    const hidden = [{ id: "id-HIDDEN", productCode: "HIDDEN", title: "無銘" }];
 
     expect(preview.FULL).toMatchObject({
       ...common,
       relisted,
+      hidden,
       sold: [{ id: "id-GONE", productCode: "GONE", title: "無銘" }],
       isLargeSold: false,
     });
-    expect(preview.PARTIAL).toMatchObject({ ...common, relisted, sold: [], isLargeSold: false });
+    expect(preview.PARTIAL).toMatchObject({ ...common, relisted, hidden, sold: [], isLargeSold: false });
     expect(preview).toMatchObject({ unreadableRowNumbers: [], hasNewerImport: false });
   });
 

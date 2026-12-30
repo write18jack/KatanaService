@@ -22,6 +22,8 @@ export type ImportModePreview = {
   invalidCount: number;
   relisted: ImportPreviewProduct[];
   sold: ImportPreviewProduct[];
+  /** 非表示のため取り込まない商品 */
+  hidden: ImportPreviewProduct[];
   activeCount: number;
   isLargeSold: boolean;
 };
@@ -48,6 +50,7 @@ function toModePreview(plan: ImportPlan): ImportModePreview {
     invalidCount: plan.invalidRows.length,
     relisted: plan.matches.filter((match) => match.relist).map((match) => toPreviewProduct(match.product)),
     sold: plan.sold.map(toPreviewProduct),
+    hidden: plan.hidden.map((row) => toPreviewProduct(row.product)),
     activeCount: plan.activeCount,
     isLargeSold: isLargeSoldChange(plan),
   };

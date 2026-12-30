@@ -13,11 +13,13 @@ export type ImportPlanRow = {
   rawData: unknown;
 };
 
-/** 判定に使う、自店の商品（SOLD を含む全件を渡す） */
+/** 判定に使う、自店の商品（SOLD と非表示を含む全件を渡す） */
 export type ImportPlanProduct = Parameters<typeof toProductSnapshot>[0] & {
   id: string;
   productCode: string;
   status: ProductStatus;
+  /** 非表示にした日時。null なら表示中 */
+  deletedAt: Date | null;
 };
 
 export type ImportPlan<P extends ImportPlanProduct = ImportPlanProduct> = {
@@ -26,6 +28,8 @@ export type ImportPlan<P extends ImportPlanProduct = ImportPlanProduct> = {
   creates: { rowId: string; data: ValidatedRowData }[];
   /** 今ある商品と一致した行。changed が false なら内容は同じ、relist が true なら SOLD から販売中に戻す */
   matches: { rowId: string; product: P; data: ValidatedRowData; changed: boolean; relist: boolean }[];
+  /** 非表示の商品と一致したので、取り込まない行 */
+  hidden: { rowId: string; product: P }[];
   /** SOLD にする商品（全在庫のときだけ） */
   sold: P[];
   /** アップロードの後にマスタが変わるなどして、エラーになった行 */
@@ -59,6 +63,7 @@ function hasChanges(product: ImportPlanProduct, data: ValidatedRowData): boolean
  *
  * - 今ある商品との一致は、書かれたとおりの管理番号で調べる。
  * - SOLD にするかどうかは、全角・半角の違いを除いて比べる（ファイルに載っている商品を SOLD にしない側に倒す）。
+ * - 非表示の商品は、ファイルに載っていても取り込まない。更新も再掲載もせず、SOLD にもしない。
  * - エラーの行の商品は「ファイルに載っていた」とみなす。SOLD にせず、販売中にも戻さない。
  */
 export function buildImportPlan<P extends ImportPlanProduct>({
@@ -73,13 +78,14 @@ export function buildImportPlan<P extends ImportPlanProduct>({
   masters: MasterCaches;
 }): ImportPlan<P> {
   const productByCode = new Map(products.map((product) => [product.productCode, product]));
-  const activeProducts = products.filter((product) => product.status === "ACTIVE");
+  const activeProducts = products.filter((product) => product.status === "ACTIVE" && !product.deletedAt);
   const codesInFile = new Set<string>();
 
   const plan: ImportPlan<P> = {
     mode,
     creates: [],
     matches: [],
+    hidden: [],
     sold: [],
     invalidRows: [],
     unreadableRowNumbers: [],
@@ -111,7 +117,9 @@ export function buildImportPlan<P extends ImportPlanProduct>({
 
     const { data } = result;
     const product = productByCode.get(data.productCode);
-    if (product) {
+    if (product?.deletedAt) {
+      plan.hidden.push({ rowId: row.id, product });
+    } else if (product) {
       plan.matches.push({
         rowId: row.id,
         product,
@@ -139,7 +147,7 @@ export function isLargeSoldChange(plan: Pick<ImportPlan, "sold" | "activeCount">
 }
 
 /**
- * プレビューで見せた対象（SOLD になる商品・販売中に戻る商品）を表す値。
+ * プレビューで見せた対象（SOLD になる商品・販売中に戻る商品・非表示のため取り込まない商品）を表す値。
  * 確定のときに判定し直した結果と比べ、違えば確定を止める。
  */
 export function getImportPlanKey(plan: ImportPlan): string {
@@ -148,7 +156,8 @@ export function getImportPlanKey(plan: ImportPlan): string {
     .filter((match) => match.relist)
     .map((match) => match.product.id)
     .sort();
+  const hiddenIds = plan.hidden.map((row) => row.product.id).sort();
   return createHash("sha256")
-    .update(JSON.stringify([plan.mode, soldIds, relistedIds]))
+    .update(JSON.stringify([plan.mode, soldIds, relistedIds, hiddenIds]))
     .digest("hex");
 }
