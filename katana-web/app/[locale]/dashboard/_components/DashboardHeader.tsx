@@ -15,7 +15,11 @@ export function DashboardHeader({ isAdmin }: DashboardHeaderProps) {
   const t = useTranslations("Header");
   return (
     <header className="flex items-center justify-between border-b px-6 py-4">
-      <h1 className="text-xl font-bold">Katana Dashboard</h1>
+      <h1 className="text-xl font-bold">
+        <Link href="/dashboard" className="hover:opacity-80">
+          Katana Dashboard
+        </Link>
+      </h1>
 
       <div className="flex items-center gap-4">
         {isAdmin && (
