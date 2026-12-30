@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { getMarketFilterMasters } from "@/lib/dashboard/marketFilterMasters";
 import type { RawSearchParams } from "@/lib/dashboard/marketFilters";
-import { getOwnProductList } from "@/lib/products/list";
+import { getOwnProductList, hasHiddenProducts } from "@/lib/products/list";
 import { hasProductListFilter, parseProductListParams } from "@/lib/products/listParams";
 import { requireDashboardContext } from "../_lib/requireDashboardContext";
 import EmptyState from "./_components/EmptyState";
@@ -28,7 +28,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   const params = parseProductListParams(rawSearchParams, masters);
   const { products, total, page, totalPages } = await getOwnProductList(shopId, params);
 
-  // 条件がないのに0件なら、まだ商品がない
+  // 条件がないのに0件なら、まだ商品がない（非表示の商品だけがある場合を含む）
   const hasNoProducts = total === 0 && !hasProductListFilter(params);
 
   return (
@@ -36,7 +36,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       <ProductToolbar />
 
       {hasNoProducts ? (
-        <EmptyState />
+        <EmptyState hasHidden={await hasHiddenProducts(shopId)} />
       ) : (
         <>
           <ProductListControls params={params} masters={masters} />

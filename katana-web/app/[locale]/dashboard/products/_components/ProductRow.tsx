@@ -26,7 +26,7 @@ export default function ProductRow({ product }: ProductRowProps) {
 
       {/* ステータス */}
       <TableCell>
-        <ProductStatusBadge status={product.status} />
+        <ProductStatusBadge status={product.status} isHidden={product.isHidden} />
       </TableCell>
 
       {/* 操作 */}
@@ -35,7 +35,7 @@ export default function ProductRow({ product }: ProductRowProps) {
           productId={product.id}
           productCode={product.productCode}
           productTitle={product.title}
-          status={product.status}
+          canChange={product.status === "ACTIVE" && !product.isHidden}
         />
       </TableCell>
     </TableRow>

@@ -6,7 +6,12 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 
-export default function EmptyState() {
+type EmptyStateProps = {
+  /** 非表示の商品だけがある店舗では、それを見るリンクを出す */
+  hasHidden: boolean;
+};
+
+export default function EmptyState({ hasHidden }: EmptyStateProps) {
   const t = useTranslations("Products");
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-20">
@@ -25,6 +30,12 @@ export default function EmptyState() {
           <Link href="/dashboard/import">{t("import")}</Link>
         </Button>
       </div>
+
+      {hasHidden && (
+        <Button variant="link" asChild className="mt-4">
+          <Link href="/dashboard/products?status=HIDDEN">{t("empty.showHidden")}</Link>
+        </Button>
+      )}
     </div>
   );
 }

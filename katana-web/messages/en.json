@@ -184,7 +184,8 @@
 
   "ProductStatus": {
     "ACTIVE": "For sale",
-    "SOLD": "Sold"
+    "SOLD": "Sold",
+    "HIDDEN": "Hidden"
   },
 
   "MarkSold": {
@@ -208,10 +209,34 @@
     "success": "The product has been returned to sale."
   },
 
+  "HideProduct": {
+    "title": "Hide this product?",
+    "productCode": "Product code: {value}",
+    "productTitle": "Name: {value}",
+    "note": "Use this for products registered by mistake. The product will leave your product list and all market figures, including past months, and imports will skip it. You can restore it later.",
+    "warning": "If the product was sold, mark it as sold instead of hiding it.",
+    "cancel": "Cancel",
+    "submit": "Hide",
+    "submitting": "Processing...",
+    "success": "The product has been hidden."
+  },
+
+  "RestoreProduct": {
+    "title": "Restore this product?",
+    "productCode": "Product code: {value}",
+    "productTitle": "Name: {value}",
+    "note": "The product returns with the status and sold date it had before it was hidden. It will appear in your product list and in market figures again, including past months.",
+    "cancel": "Cancel",
+    "submit": "Restore",
+    "submitting": "Processing...",
+    "success": "The product has been restored."
+  },
+
   "ProductDetail": {
     "backToProducts": "Back to products",
     "edit": "Edit",
     "productInfo": "Product information",
+    "hiddenNotice": "This product is hidden. It is left out of your product list and market figures, and imports do not change it. Restore it before editing.",
     "notSet": "Not set",
     "latest": "Newest first, up to {count}",
     "fields": {
@@ -230,7 +255,8 @@
       "curvature": "Curvature",
       "listedAt": "Listed at",
       "updatedAt": "Updated at",
-      "soldAt": "Sold at"
+      "soldAt": "Sold at",
+      "hiddenAt": "Hidden on"
     },
     "priceHistory": {
       "title": "Price history",
@@ -249,10 +275,11 @@
       "actions": {
         "CREATE": "Created",
         "UPDATE": "Edited",
-        "DELETE": "Deleted",
+        "DELETE": "Hidden",
         "IMPORT": "File import",
         "PRICE_CHANGE": "Price change",
-        "STATUS_CHANGE": "Status change"
+        "STATUS_CHANGE": "Status change",
+        "RESTORE": "Restored"
       },
       "statusChange": {
         "SOLD": "Marked as sold",
@@ -302,7 +329,8 @@
     },
     "empty": {
       "title": "No products yet",
-      "description": "Products you add will be listed here."
+      "description": "Products you add will be listed here.",
+      "showHidden": "Show hidden products"
     }
   },
 

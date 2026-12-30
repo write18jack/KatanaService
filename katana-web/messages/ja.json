@@ -184,7 +184,8 @@
 
   "ProductStatus": {
     "ACTIVE": "販売中",
-    "SOLD": "売約済"
+    "SOLD": "売約済",
+    "HIDDEN": "非表示"
   },
 
   "MarkSold": {
@@ -208,10 +209,34 @@
     "success": "商品を販売中へ戻しました。"
   },
 
+  "HideProduct": {
+    "title": "この商品を非表示にしますか？",
+    "productCode": "商品コード: {value}",
+    "productTitle": "品名: {value}",
+    "note": "間違えて登録した商品のための操作です。商品の一覧に出なくなり、市場の集計からは、過去の月の分も含めて除かれます。取込のファイルに載っていても、取り込まれません。後から表示に戻せます。",
+    "warning": "売れた商品は、非表示にせず「販売済みにする」を選んでください。",
+    "cancel": "キャンセル",
+    "submit": "非表示にする",
+    "submitting": "処理中...",
+    "success": "商品を非表示にしました。"
+  },
+
+  "RestoreProduct": {
+    "title": "この商品を表示に戻しますか？",
+    "productCode": "商品コード: {value}",
+    "productTitle": "品名: {value}",
+    "note": "非表示にする前の状態と販売日時のまま戻ります。商品の一覧に出るようになり、市場の集計にも、過去の月の分も含めて入ります。",
+    "cancel": "キャンセル",
+    "submit": "表示に戻す",
+    "submitting": "処理中...",
+    "success": "商品を表示に戻しました。"
+  },
+
   "ProductDetail": {
     "backToProducts": "商品一覧へ戻る",
     "edit": "編集",
     "productInfo": "商品の情報",
+    "hiddenNotice": "この商品は非表示です。商品の一覧と市場の集計から除かれ、取込でも変わりません。編集などをするには、先に表示に戻してください。",
     "notSet": "未設定",
     "latest": "新しい順に最大{count}件",
     "fields": {
@@ -230,7 +255,8 @@
       "curvature": "反り",
       "listedAt": "掲載日時",
       "updatedAt": "更新日時",
-      "soldAt": "販売日時"
+      "soldAt": "販売日時",
+      "hiddenAt": "非表示にした日時"
     },
     "priceHistory": {
       "title": "価格の履歴",
@@ -249,10 +275,11 @@
       "actions": {
         "CREATE": "登録",
         "UPDATE": "編集",
-        "DELETE": "削除",
+        "DELETE": "非表示にした",
         "IMPORT": "ファイル取り込み",
         "PRICE_CHANGE": "価格の変更",
-        "STATUS_CHANGE": "状態の変更"
+        "STATUS_CHANGE": "状態の変更",
+        "RESTORE": "表示に戻した"
       },
       "statusChange": {
         "SOLD": "販売済みにした",
@@ -302,7 +329,8 @@
     },
     "empty": {
       "title": "商品が登録されていません",
-      "description": "商品を登録するとここに一覧表示されます。"
+      "description": "商品を登録するとここに一覧表示されます。",
+      "showHidden": "非表示の商品を見る"
     }
   },
 

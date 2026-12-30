@@ -12,8 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   buildProductListHref,
   hasProductListFilter,
+  PRODUCT_LIST_STATUSES,
   PRODUCT_SORTS,
-  PRODUCT_STATUSES,
   type ProductListMasters,
   type ProductListParams,
 } from "@/lib/products/listParams";
@@ -101,7 +101,7 @@ export function ProductListControls({ params, masters }: ProductListControlsProp
       </form>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {select("status", t("status"), PRODUCT_STATUSES.map((status) => ({ id: status, name: tStatus(status) })))}
+        {select("status", t("status"), PRODUCT_LIST_STATUSES.map((status) => ({ id: status, name: tStatus(status) })))}
         {select("categoryId", tField("category"), masters.categoryId)}
         {select("swordEraId", tField("swordEra"), masters.swordEraId)}
         <div className="space-y-1.5">

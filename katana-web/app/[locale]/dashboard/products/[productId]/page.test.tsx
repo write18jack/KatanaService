@@ -62,6 +62,12 @@ vi.mock("../_components/RelistDialog", () => ({
   default: ({ productId }: { productId: string }) => <div data-testid="relist" data-product-id={productId} />,
 }));
 
+vi.mock("../_components/ProductVisibilityDialog", () => ({
+  default: ({ operation, productId }: { operation: string; productId: string }) => (
+    <div data-testid={`visibility-${operation}`} data-product-id={productId} />
+  ),
+}));
+
 import { getAuthContext } from "@/lib/auth/context";
 import { getOwnProductDetail, type OwnProductDetail } from "@/lib/products/detail";
 import ProductDetailPage from "./page";
@@ -155,6 +161,8 @@ describe("商品の詳細（/dashboard/products/[productId]）", () => {
     expect(html).toContain('href="/dashboard/products/product-1/edit"');
     expect(html).not.toContain(ja.ProductDetail.fields.soldAt);
     expect(html).not.toContain('data-testid="relist"');
+    expect(html).toContain('data-testid="visibility-hide" data-product-id="product-1"');
+    expect(html).not.toContain(ja.ProductDetail.hiddenNotice);
   });
 
   it("販売済みの商品：販売日時と「販売中へ戻す」を出し、「編集」と「販売済みにする」は出さない", async () => {
@@ -166,8 +174,43 @@ describe("商品の詳細（/dashboard/products/[productId]）", () => {
     expect(html).toContain(ja.ProductDetail.fields.soldAt);
     expect(html).toContain("2026/12/03 10:02");
     expect(html).toContain('data-testid="relist" data-product-id="product-1"');
+    expect(html).toContain('data-testid="visibility-hide"');
     expect(html).not.toContain("mark-sold");
     expect(html).not.toContain("/edit");
+  });
+
+  it.each([
+    ["ja", ja, "ACTIVE"],
+    ["en", en, "SOLD"],
+  ] as const)("非表示の商品（%s）：説明・日時・「表示に戻す」だけを出し、ほかの操作は出さない", async (locale, messages, status) => {
+    nav.locale = locale;
+    const deletedAt = new Date("2026-12-04T01:02:00Z");
+    const base = { createdAt: deletedAt, changedByName: null, statusChange: null };
+    mockedGetDetail.mockResolvedValue({
+      ...PRODUCT,
+      status,
+      deletedAt,
+      changes: [
+        { ...base, id: "h-3", action: "DELETE" },
+        { ...base, id: "h-2", action: "RESTORE" },
+      ],
+    });
+
+    const html = await renderHtml();
+
+    for (const text of [
+      messages.ProductStatus.HIDDEN,
+      messages.ProductStatus[status],
+      messages.ProductDetail.hiddenNotice,
+      messages.ProductDetail.fields.hiddenAt,
+      messages.ProductDetail.history.actions.DELETE,
+      messages.ProductDetail.history.actions.RESTORE,
+      "2026/12/04 10:02",
+    ]) {
+      expect(html).toContain(text);
+    }
+    expect(html).toContain('data-testid="visibility-restore" data-product-id="product-1"');
+    for (const operation of ["visibility-hide", "mark-sold", "relist", "/edit"]) expect(html).not.toContain(operation);
   });
 
   it.each([

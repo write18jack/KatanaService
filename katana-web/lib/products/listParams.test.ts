@@ -35,6 +35,13 @@ describe("parseProductListParams", () => {
   });
 });
 
+it("状態に HIDDEN（非表示の商品）を選べる", () => {
+  const params = parseProductListParams({ status: "HIDDEN" }, MASTERS);
+  expect(params).toEqual({ ...DEFAULTS, status: "HIDDEN" });
+  expect(buildProductListHref(params)).toBe("/dashboard/products?status=HIDDEN");
+  expect(hasProductListFilter(params)).toBe(true);
+});
+
 describe("buildProductListHref", () => {
   it("既定の値は URL に書かない", () => {
     expect(buildProductListHref(DEFAULTS)).toBe("/dashboard/products");
