@@ -236,12 +236,13 @@ const categories = (result: { findings: readonly { category: string }[] }) => re
 const items = (result: { findings: readonly { items: readonly string[] }[] }) => result.findings.flatMap((f) => f.items).join("\n");
 
 describe("期待値（リポジトリのファイルから。DB から独立）", () => {
-  it("今の schema.prisma と8件の migration から、テーブル15件・enum 5件の値と順序を確定できる。DB 固有の定義は migration にない", () => {
+  it("今の schema.prisma と9件の migration から、テーブル15件・enum 6件の値と順序を確定できる。DB 固有の定義は migration にない", () => {
     expect(EXPECTED.inventory.tables).toHaveLength(15);
-    expect(EXPECTED.inventory.migrations).toHaveLength(8);
+    expect(EXPECTED.inventory.migrations).toHaveLength(9);
     expect(EXPECTED.dbSpecific).toEqual({ status: "supported" });
     expect(EXPECTED.enums.status).toBe("supported");
     expect(ENUMS).toEqual({
+      ImportMode: ["FULL", "PARTIAL"],
       ImportRowStatus: ["SUCCESS", "ERROR", "SKIPPED"],
       ImportStatus: ["PENDING", "PROCESSING", "COMPLETED", "FAILED"],
       ProductHistoryAction: ["CREATE", "UPDATE", "DELETE", "IMPORT", "PRICE_CHANGE", "STATUS_CHANGE"],

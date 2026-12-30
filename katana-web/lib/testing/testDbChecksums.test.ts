@@ -37,7 +37,7 @@ const DEV_URL = `postgresql://katana:${DEV_PASSWORD}@localhost:5433/katana`;
 const SECRETS = [PASSWORD, ADMIN_PASSWORD, DEV_PASSWORD, TEST_URL, DEV_URL, "postgresql://", "postgres://"];
 const GOOD_TEST_ENV = { DATABASE_URL: TEST_URL, KATANA_TEST_DB_PASSWORD: PASSWORD, KATANA_TEST_DB_ADMIN_PASSWORD: ADMIN_PASSWORD };
 
-/** リポジトリの8件の migration の名前と checksum（ファイルを読むだけ） */
+/** リポジトリの9件の migration の名前と checksum（ファイルを読むだけ） */
 const LOCAL: LocalMigrationChecksum[] = readLocalMigrationChecksums(path.join(REPO_ROOT, "prisma", "migrations"));
 const NAMES = LOCAL.map((m) => m.name);
 const goodRows = () => LOCAL.map((m) => ({ name: m.name, checksum: m.checksum, finished: true, rolledBack: false }));
@@ -225,11 +225,11 @@ describe("接続先の拒否（Docker・DB に触れない）", () => {
     await expectStopsBeforeLive(fake({ execArgv: ["--import", "x"] }), "NODE_EXEC_ARGV_PRESENT");
   });
 
-  it("必要なファイルがない・ローカルの migration が読めない・件数が8件でない", async () => {
+  it("必要なファイルがない・ローカルの migration が読めない・件数が9件でない", async () => {
     await expectStopsBeforeLive(fake({ missingPaths: ["prisma/migrations"] }), "REQUIRED_FILE_MISSING");
     await expectStopsBeforeLive(fake({ local: Object.assign(new Error(TEST_URL), { code: "UNEXPECTED_ENTRY" }) }), "LOCAL_MIGRATIONS_INVALID");
-    await expectStopsBeforeLive(fake({ local: LOCAL.slice(0, 7) }), "MIGRATION_COUNT_MISMATCH");
-    expect(EXPECTED_MIGRATION_COUNT).toBe(8);
+    await expectStopsBeforeLive(fake({ local: LOCAL.slice(0, 8) }), "MIGRATION_COUNT_MISMATCH");
+    expect(EXPECTED_MIGRATION_COUNT).toBe(9);
     expect(LOCAL).toHaveLength(EXPECTED_MIGRATION_COUNT);
   });
 });
@@ -295,7 +295,7 @@ describe("--verify の手順（モックで有効にしたゲート）", () => {
     }
   });
 
-  it("migration の履歴の不足（状態 C でも、適用済みの一覧がローカルの8件と一致しない）は拒否する", async () => {
+  it("migration の履歴の不足（状態 C でも、適用済みの一覧がローカルの9件と一致しない）は拒否する", async () => {
     for (const migrations of [NAMES.slice(0, 7), [...NAMES.slice(0, 7), "20990101000000_other"]]) {
       const f = fake({ states: [{ ...STATE_C, migrations }] });
       await expectError(f, "MIGRATION_LIST_MISMATCH");

@@ -148,7 +148,7 @@ describe("引数・予行・ゲート（Docker・DB に触れない）", () => {
     await expect(runTestDbCatalogAudit(f.deps)).resolves.toEqual({ mode: "dry-run" });
     touchedNothing(f);
     expect(f.logs.join("\n")).toContain("dry run (--verify was not given)");
-    expect(f.logs.join("\n")).toContain("15 tables, 5 enums");
+    expect(f.logs.join("\n")).toContain("15 tables, 6 enums");
     expect(f.logs.join("\n")).toContain("disabled in this build");
     for (const secret of SECRETS) expect(f.logs.join("\n")).not.toContain(secret);
   });

@@ -54,7 +54,7 @@ function emptyInventory(): CatalogInventory {
   };
 }
 
-/** 8件の migration を適用した後のDB（15テーブル・_prisma_migrations・主キーのインデックス・enum） */
+/** 9件の migration を適用した後のDB（15テーブル・_prisma_migrations・主キーのインデックス・enum） */
 function migratedInventory(): CatalogInventory {
   const tables = [...TABLES, "_prisma_migrations"];
   return {
@@ -188,9 +188,9 @@ async function expectStateB(state: FakeDb, reason: RegExp) {
 }
 
 describe("期待値（実際の schema.prisma・prisma/migrations）", () => {
-  it("アプリのテーブル15件・enum 5件・migration 8件（件数は固定せず、ファイルから読む）", () => {
+  it("アプリのテーブル15件・enum 6件・migration 9件（件数は固定せず、ファイルから読む）", () => {
     expect(TABLES).toHaveLength(15);
-    expect(ENUMS).toEqual(["ImportRowStatus", "ImportStatus", "ProductHistoryAction", "ProductStatus", "UserRole"]);
+    expect(ENUMS).toEqual(["ImportMode", "ImportRowStatus", "ImportStatus", "ProductHistoryAction", "ProductStatus", "UserRole"]);
     expect(MIGRATIONS).toEqual([
       "20260118115533_init_new_schema",
       "20260506222715_add_katana_listing",
@@ -200,6 +200,7 @@ describe("期待値（実際の schema.prisma・prisma/migrations）", () => {
       "20260924081921_product_price_optional",
       "20260924082945_product_maker_optional",
       "20261003010138_price_history_new_price_nullable",
+      "20261230090000_import_job_mode_and_counts",
     ]);
   });
 
@@ -361,7 +362,7 @@ describe("classifyTestDatabase：A（完全に空のDB）とその崩れ", () =>
 });
 
 describe("classifyTestDatabase：C（全件適用済み）", () => {
-  it("全8件の migration と15テーブルが正常で、データがなければ C と判定する（migrate diff は未実施）", async () => {
+  it("全9件の migration と15テーブルが正常で、データがなければ C と判定する（migrate diff は未実施）", async () => {
     const { value, log, endedCount } = input(db());
     await expect(classifyTestDatabase(value)).resolves.toEqual({
       state: "C",
@@ -384,13 +385,13 @@ describe("classifyTestDatabase：C（全件適用済み）", () => {
 
 describe("classifyTestDatabase：B（部分適用・失敗・不整合）", () => {
   it.each<[string, (rows: Record<string, unknown>[]) => Record<string, unknown>[], RegExp]>([
-    ["1件だけ適用済み", (rows) => rows.slice(0, 1), /missing: 7/],
-    ["3件だけ適用済み", (rows) => rows.slice(0, 3), /missing: 5/],
-    ["失敗（未完了）の記録がある", (rows) => [...rows.slice(0, 7), { name: MIGRATIONS[7], finished: false, rolledBack: false }], /failed or rolled back: 1/],
+    ["1件だけ適用済み", (rows) => rows.slice(0, 1), /missing: 8/],
+    ["3件だけ適用済み", (rows) => rows.slice(0, 3), /missing: 6/],
+    ["失敗（未完了）の記録がある", (rows) => [...rows.slice(0, 8), { name: MIGRATIONS[8], finished: false, rolledBack: false }], /failed or rolled back: 1/],
     ["ロールバックの記録がある", (rows) => [...rows, { name: MIGRATIONS[0], finished: true, rolledBack: true }], /failed or rolled back: 1/],
     ["重複した記録がある", (rows) => [...rows, rows[0]], /duplicated: yes/],
     ["想定外の migration がある", (rows) => [...rows, finished("20270101000000_future")], /unexpected migrations: 20270101000000_future/],
-    ["履歴が空", () => [], /missing: 8/],
+    ["履歴が空", () => [], /missing: 9/],
   ])("migration の履歴が%s場合は B と判定し、空DB検査に進まない", async (_label, change, reason) => {
     const state = db();
     state.migrations = change(state.migrations);
