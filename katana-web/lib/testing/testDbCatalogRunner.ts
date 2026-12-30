@@ -38,7 +38,7 @@ import type { TestDatabaseInspection } from "./testDbState.ts";
  * 将来の読み取り専用ロールの実効権限を証明しない。Prisma CLI・migration の適用・checksum の照合の経路は持たない。
  * 引数は「なし」か `--verify` の1つだけで、`--apply` などは拒否する。ゲートは引数・環境変数では変えられない（スクリプトに固定の値として書く）。
  *
- * 成功の条件（すべて）：F1・F2 とも状態 C（migration の履歴8件・テーブルが空。既存の判定）、Docker・PostgreSQL の識別情報が前後で一致、
+ * 成功の条件（すべて）：F1・F2 とも状態 C（migration の履歴9件・テーブルが空。既存の判定）、Docker・PostgreSQL の識別情報が前後で一致、
  * 監査の接続のサーバーが D1・F1 と同じ、監査の結果が passed（failed・unverified は失敗）、fingerprint の取得、ROLLBACK・接続の解放。
  * F2・D3 が失敗したら、監査の結果が passed でも成功にしない。
  *
@@ -50,7 +50,7 @@ import type { TestDatabaseInspection } from "./testDbState.ts";
  */
 
 /** 期待する migration の件数（lib/testing/testDbChecksums.ts の EXPECTED_MIGRATION_COUNT と同じ値。テストで一致を確かめる） */
-export const EXPECTED_CATALOG_MIGRATION_COUNT = 8;
+export const EXPECTED_CATALOG_MIGRATION_COUNT = 9;
 const REQUIRED_PATHS = [path.join("prisma", "schema.prisma"), path.join("prisma", "migrations")];
 
 export type TestDbCatalogMode = "dry-run" | "verify";

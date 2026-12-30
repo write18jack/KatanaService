@@ -335,6 +335,7 @@ const rulesOf = (file: string, source: string) =>
  * 実DBに依存する既知のテスト（静的監査用）。Vitest の除外設定とは別に持ち、除外は命名規則（INTEGRATION_TEST_GLOB）だけで行う。
  */
 const KNOWN_DB_INTEGRATION_TEST_FILES = [
+  "actions/product-import/confirm.integration.test.ts",
   "lib/dashboard/marketFilterMasters.integration.test.ts",
   "lib/dashboard/recentImports.integration.test.ts",
   "lib/dashboard/trendPeriod.integration.test.ts",
@@ -377,7 +378,12 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // 商品管理の Step 3-4 で actions/products/updateProduct.test.ts・lib/products/edit.test.ts・
 // app/[locale]/dashboard/products/[productId]/edit/page.test.tsx を追加（69 → 72）
 // 商品管理の Step 3-5 で lib/products/list.test.ts・lib/products/listParams.test.ts を追加（72 → 74）
-const EXPECTED_UNIT_TEST_COUNT = 74;
+// 取込による SOLD の判定の Step 3-2 で lib/product-import/importPlan.test.ts を追加（74 → 75）
+// 取込による SOLD の判定の Step 3-4 で lib/product-import/preview.test.ts と
+// app/[locale]/dashboard/import/_components/ImportPlanSummary.test.tsx を追加（75 → 77）
+// 取込による SOLD の判定の Step 3-5 で actions/products/relistProduct.test.ts・
+// lib/products/statusChange.test.ts を追加（77 → 79）
+const EXPECTED_UNIT_TEST_COUNT = 79;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;
@@ -915,7 +921,7 @@ describe("テストからの本物のPrisma・テストの分類（リポジト�
     expect(violations).toEqual([]);
   });
 
-  it("規則4：通常テスト25件・統合テスト6件で、統合テストは既知の6ファイルと一致する", () => {
+  it("規則4：通常テストの件数が期待どおりで、統合テストは既知の7ファイルと一致する", () => {
     const audit = auditTestClassification(repoHost, testFiles, KNOWN_DB_INTEGRATION_TEST_FILES);
     expect(audit.unitTests).toHaveLength(EXPECTED_UNIT_TEST_COUNT);
     expect([...audit.integrationTests].sort()).toEqual([...KNOWN_DB_INTEGRATION_TEST_FILES].sort());

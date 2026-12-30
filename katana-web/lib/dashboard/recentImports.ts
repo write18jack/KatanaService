@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import type { ImportRowCounts } from "./importStatus";
+import type { ImportModeResult, ImportRowCounts } from "./importStatus";
 
 export const RECENT_IMPORT_LIMIT = 5;
 
-export type RecentImportJob = {
+export type RecentImportJob = ImportModeResult & {
   id: string;
   fileName: string;
   status: string;
@@ -39,6 +39,9 @@ export async function getRecentImportJobs(shopId: string): Promise<RecentImportJ
       errorRows: true,
       createdAt: true,
       completedAt: true,
+      mode: true,
+      soldCount: true,
+      relistedCount: true,
     },
   });
 

@@ -1,5 +1,6 @@
 import type { ProductHistoryAction, ProductStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { readStatusChange, type StatusChange } from "./statusChange";
 
 /** 詳細画面に出す履歴の件数。取込のたびに履歴が増えるので、新しいものだけを読む */
 export const PRODUCT_HISTORY_LIMIT = 50;
@@ -24,7 +25,14 @@ export type OwnProductDetail = {
   soldAt: Date | null;
   updatedAt: Date;
   priceChanges: { id: string; changedAt: Date; oldPrice: number | null; newPrice: number | null }[];
-  changes: { id: string; createdAt: Date; action: ProductHistoryAction; changedByName: string | null }[];
+  changes: {
+    id: string;
+    createdAt: Date;
+    action: ProductHistoryAction;
+    changedByName: string | null;
+    /** 状態の変更（STATUS_CHANGE）のときだけ */
+    statusChange: StatusChange | null;
+  }[];
 };
 
 const NAME = { select: { name: true } } as const;
@@ -64,7 +72,7 @@ export async function getOwnProductDetail(shopId: string, productId: string): Pr
       histories: {
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: PRODUCT_HISTORY_LIMIT,
-        select: { id: true, createdAt: true, action: true, changedBy: NAME },
+        select: { id: true, createdAt: true, action: true, oldValue: true, newValue: true, changedBy: NAME },
       },
     },
   });
@@ -90,11 +98,12 @@ export async function getOwnProductDetail(shopId: string, productId: string): Pr
     soldAt: product.soldAt,
     updatedAt: product.updatedAt,
     priceChanges: product.priceHistories,
-    changes: product.histories.map(({ id, createdAt, action, changedBy }) => ({
+    changes: product.histories.map(({ id, createdAt, action, oldValue, newValue, changedBy }) => ({
       id,
       createdAt,
       action,
       changedByName: changedBy?.name ?? null,
+      statusChange: action === "STATUS_CHANGE" ? readStatusChange(oldValue, newValue) : null,
     })),
   };
 }

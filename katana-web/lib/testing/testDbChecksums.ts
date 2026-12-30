@@ -53,10 +53,10 @@ import type { TestDatabaseInspection } from "./testDbState.ts";
  */
 
 /**
- * 期待する migration の件数（Step 3-12B-3 でテストDBに適用した8件）。prisma/migrations の件数がこれと違えば、照合の前に止める。
+ * 期待する migration の件数（Step 3-12B-3 の8件に、2026-12-30 の import_job_mode_and_counts を加えた9件）。prisma/migrations の件数がこれと違えば、照合の前に止める。
  * migration を追加したときは、この値の更新も承認の対象にする（件数の変化を見落とさないため）。
  */
-export const EXPECTED_MIGRATION_COUNT = 8;
+export const EXPECTED_MIGRATION_COUNT = 9;
 const REQUIRED_PATHS = [path.join("prisma", "schema.prisma"), path.join("prisma", "migrations")];
 
 export type TestDbChecksumsMode = "dry-run" | "verify";

@@ -390,8 +390,8 @@ describe("期待値の取得（ファイルを読むだけ）", () => {
     expect(() => applicationTablesFromSchema(source)).toThrow(expect.objectContaining({ code: "SCHEMA_UNSUPPORTED" }));
   });
 
-  it("prisma/migrations の8件を返す", () => {
-    expect(listMigrationNames(path.join(ROOT, "prisma/migrations"))).toHaveLength(8);
+  it("prisma/migrations の9件を返す", () => {
+    expect(listMigrationNames(path.join(ROOT, "prisma/migrations"))).toHaveLength(9);
   });
 
   it.each(['Shop"', "Shop; DROP TABLE x", "public.Shop", "", "1Shop", "ショップ"])("識別子 %j は拒否する", (name) => {

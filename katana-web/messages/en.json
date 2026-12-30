@@ -197,6 +197,17 @@
     "success": "The product has been marked as sold."
   },
 
+  "Relist": {
+    "title": "Return this product to sale?",
+    "productCode": "Product code: {value}",
+    "productTitle": "Name: {value}",
+    "note": "The sold date will be cleared, and market figures will treat the product as never sold. The previous sold date stays in the change history.",
+    "cancel": "Cancel",
+    "submit": "Return to sale",
+    "submitting": "Processing...",
+    "success": "The product has been returned to sale."
+  },
+
   "ProductDetail": {
     "backToProducts": "Back to products",
     "edit": "Edit",
@@ -242,6 +253,10 @@
         "IMPORT": "File import",
         "PRICE_CHANGE": "Price change",
         "STATUS_CHANGE": "Status change"
+      },
+      "statusChange": {
+        "SOLD": "Marked as sold",
+        "ACTIVE": "Returned to sale (previous sold date: {previousSoldAt})"
       }
     }
   },

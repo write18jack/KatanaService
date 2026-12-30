@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getImportStatusDisplay } from "@/lib/dashboard/importStatus";
+import { describeImportMode, getImportStatusDisplay } from "@/lib/dashboard/importStatus";
+import { getImportPreview } from "@/lib/product-import/preview";
 import { requireDashboardContext } from "../../_lib/requireDashboardContext";
 import ImportPreviewTable from "../_components/ImportPreviewTable";
-import ImportConfirmButton from "../_components/ImportConfirmButton";
+import ImportConfirmPanel from "../_components/ImportConfirmPanel";
 
 export default async function ImportJobPage({
   params,
@@ -23,6 +24,11 @@ export default async function ImportJobPage({
   if (!importJob || importJob.shopId !== shopId) {
     notFound();
   }
+
+  // 確定待ちのときだけ、確定すると何が起きるかを、今の商品から調べる
+  const preview = importJob.status === "PENDING" ? await getImportPreview(shopId, importJob) : null;
+
+  const modeResult = describeImportMode(importJob);
 
   return (
     <main className="space-y-6 p-8">
@@ -50,9 +56,12 @@ export default async function ImportJobPage({
         </div>
       </div>
 
-      {importJob.status === "PENDING" && (
-        <ImportConfirmButton
+      {modeResult && <p>{modeResult}</p>}
+
+      {preview && (
+        <ImportConfirmPanel
           importJobId={importJob.id}
+          preview={preview}
           disabled={importJob.successRows === 0}
         />
       )}

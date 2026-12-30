@@ -43,6 +43,7 @@ function ResultText({ job }: { job: RecentImportJob }) {
   return (
     <>
       <p>{result.primary}</p>
+      {result.mode && <p className="text-xs">{result.mode}</p>}
       {result.secondary && <p className="text-muted-foreground text-xs">{result.secondary}</p>}
     </>
   );

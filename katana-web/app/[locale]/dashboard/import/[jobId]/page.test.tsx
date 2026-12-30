@@ -49,10 +49,16 @@ vi.mock("@/lib/auth/context", async (importOriginal) => {
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    importJob: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+    importJob: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), count: vi.fn() },
     importRow: { findMany: vi.fn(), update: vi.fn() },
+    product: { findMany: vi.fn() },
   },
 }));
+
+vi.mock("@/lib/product-import/masterCache", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/product-import/masterCache")>();
+  return { ...actual, loadMasterCaches: vi.fn(async () => ({})) };
+});
 
 import type { UserRole } from "@prisma/client";
 import { auth } from "@/auth";
@@ -111,6 +117,9 @@ function jobRecord(job: typeof JOB_A | typeof JOB_B) {
     executedById: USER_A.id,
     startedAt: null,
     completedAt: null,
+    mode: null,
+    soldCount: null,
+    relistedCount: null,
     createdAt: new Date("2026-10-12T00:00:00Z"),
     rows: [
       {
@@ -149,6 +158,65 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockedFindUnique.mockReset();
   mockedAuthContext.mockReset();
+  vi.mocked(prisma.product.findMany).mockResolvedValue([]);
+  vi.mocked(prisma.importJob.count).mockResolvedValue(0);
+});
+
+describe("ImportJob詳細ページ: 取込の種類と結果", () => {
+  it("確定待ちなら、自店の商品だけを読み、どちらの種類も選ばれていない状態で表示する", async () => {
+    signInAs(SESSION_A);
+    seedBothShopJobs();
+
+    const html = renderToStaticMarkup(await render(JOB_A.id));
+
+    expect(prisma.product.findMany).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(prisma.product.findMany).mock.calls[0][0]).toMatchObject({ where: { shopId: SHOP_A.id } });
+    expect(vi.mocked(prisma.importJob.count).mock.calls[0][0]).toMatchObject({ where: { shopId: SHOP_A.id } });
+    expect(html).toContain("このファイルの種類を選んでください");
+    expect(html).not.toContain("種類：");
+    expect(html).not.toContain('checked=""');
+    expect(html).not.toContain("選べません");
+  });
+
+  it("アップロードの後に別の取込が確定していれば、全在庫を選べない理由を出す", async () => {
+    signInAs(SESSION_A);
+    seedBothShopJobs();
+    vi.mocked(prisma.importJob.count).mockResolvedValue(1);
+
+    const html = renderToStaticMarkup(await render(JOB_A.id));
+
+    expect(html).toContain("選べません：アップロードの後に別の取込が確定しています。");
+  });
+
+  it("確定済みなら、商品を読まず、選んだ種類と件数を表示する", async () => {
+    signInAs(SESSION_A);
+    mockedFindUnique.mockResolvedValue({
+      ...(jobRecord(JOB_A) as object),
+      status: "COMPLETED",
+      mode: "FULL",
+      soldCount: 12,
+      relistedCount: 3,
+    } as never);
+
+    const html = renderToStaticMarkup(await render(JOB_A.id));
+
+    expect(prisma.product.findMany).not.toHaveBeenCalled();
+    expect(html).toContain("種類：全在庫・SOLD 12件・販売中に戻した商品 3件");
+    expect(html).not.toContain("このファイルの種類を選んでください");
+  });
+
+  it("種類の記録がない、以前の確定済みのジョブでは、種類を表示しない", async () => {
+    signInAs(SESSION_A);
+    mockedFindUnique.mockResolvedValue({
+      ...(jobRecord(JOB_A) as object),
+      status: "COMPLETED",
+      mode: null,
+      soldCount: null,
+      relistedCount: null,
+    } as never);
+
+    expect(renderToStaticMarkup(await render(JOB_A.id))).not.toContain("種類：");
+  });
 });
 
 describe("ImportJob詳細ページ: 店舗間の認可", () => {

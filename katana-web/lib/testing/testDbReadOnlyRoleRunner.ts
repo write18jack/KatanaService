@@ -71,7 +71,7 @@ import type { TestDatabaseInspection } from "./testDbState.ts";
  * このモジュールは、DB ドライバ・Docker のコマンド・子プロセスを直接読み込まない（スクリプトから注入する）。
  *
  * create（--apply・ゲートが有効なときだけ）:
- *   D1 → F1（katana_test_user。状態 C・migration 8件・識別情報）→ FP0（カタログの監査。passed・fingerprint）→ FP0 の前提（ロールがない・ACL が未設定）
+ *   D1 → F1（katana_test_user。状態 C・migration 9件・識別情報）→ FP0（カタログの監査。passed・fingerprint）→ FP0 の前提（ロールがない・ACL が未設定）
  *   → A0（katana_test_user。クラスタの DB・スキーマの ACL と PUBLIC の実効権限が固定の期待値と一致）→ D2（D1 と一致）→ docker exec（01-create.sql）→ D3 → F2（状態 C・F1 と同じサーバー）→ FP1（FP0 からの想定した差分だけ）→ R-full
  * grant-sync（同上）:
  *   D1 → F1 → FP0 → R-base（katana_test_ro。補完の対象 = SELECT がなく ACL が未設定の、期待するテーブル）
@@ -141,7 +141,7 @@ type EnvSource = Readonly<Record<string, string | undefined>>;
 type CheckInput = { databaseUrl: string; developmentDatabaseUrl: string | undefined };
 
 /** 期待する migration の件数（lib/testing/testDbChecksums.ts の EXPECTED_MIGRATION_COUNT と同じ値。テストで一致を確かめる） */
-export const EXPECTED_RO_ROLE_MIGRATION_COUNT = 8;
+export const EXPECTED_RO_ROLE_MIGRATION_COUNT = 9;
 /** docker exec の終了を待つ上限。超えたら呼び出し側が子プロセスを止め、timeout を返す */
 export const RO_ROLE_EXEC_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT = 2_000;

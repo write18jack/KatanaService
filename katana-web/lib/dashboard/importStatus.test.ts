@@ -1,9 +1,9 @@
 import { ImportStatus } from "@prisma/client";
 import { describe, expect, it } from "vitest";
-import { describeImportResult, getImportStatusDisplay, type ImportResultInput } from "./importStatus";
+import { describeImportMode, describeImportResult, getImportStatusDisplay, type ImportResultInput } from "./importStatus";
 
 function job(overrides: Partial<ImportResultInput>): ImportResultInput {
-  return { status: "PENDING", totalRows: 125, successRows: 120, errorRows: 3, rowCounts: null, ...overrides };
+  return { status: "PENDING", totalRows: 125, successRows: 120, errorRows: 3, rowCounts: null, mode: null, soldCount: null, relistedCount: null, ...overrides };
 }
 
 describe("getImportStatusDisplay", () => {
@@ -26,6 +26,18 @@ describe("getImportStatusDisplay", () => {
   it("未知のstatusはクラッシュせず、DBの値をそのまま表示する", () => {
     expect(getImportStatusDisplay("CANCELLED")).toEqual({ label: "CANCELLED", tone: "unknown" });
     expect(getImportStatusDisplay("")).toEqual({ label: "", tone: "unknown" });
+  });
+});
+
+describe("describeImportMode", () => {
+  it.each([
+    [{ mode: "FULL", soldCount: 1200, relistedCount: 3 }, "種類：全在庫・SOLD 1,200件・販売中に戻した商品 3件"],
+    [{ mode: "FULL", soldCount: 0, relistedCount: 0 }, "種類：全在庫・SOLD 0件・販売中に戻した商品 0件"],
+    [{ mode: "PARTIAL", soldCount: 0, relistedCount: 1 }, "種類：追加・更新だけ・販売中に戻した商品 1件"],
+    [{ mode: null, soldCount: null, relistedCount: null }, null],
+  ] as const)("%j → %s", (result, expected) => {
+    expect(describeImportMode(result)).toBe(expected);
+    expect(describeImportResult(job({ status: "COMPLETED", ...result })).mode).toBe(expected);
   });
 });
 

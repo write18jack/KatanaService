@@ -74,6 +74,22 @@ describe("getOwnProductDetail", () => {
     ]);
   });
 
+  it("状態の変更の履歴だけ、変更後の状態と前の販売日時を返す", async () => {
+    const soldAt = "2026-12-20T01:02:03.000Z";
+    const values = { oldValue: { status: "SOLD", soldAt }, newValue: { status: "ACTIVE", soldAt: null } };
+    mockedFindUnique.mockResolvedValue({
+      ...ROW,
+      histories: [
+        { ...ROW.histories[0], action: "STATUS_CHANGE", ...values },
+        { ...ROW.histories[1], ...values },
+      ],
+    } as never);
+
+    const detail = await getOwnProductDetail("shop-a", "product-1");
+
+    expect(detail?.changes.map((c) => c.statusChange)).toEqual([{ to: "ACTIVE", previousSoldAt: new Date(soldAt) }, null]);
+  });
+
   it("DB の例外は、そのまま伝える", async () => {
     mockedFindUnique.mockRejectedValue(new Error("db down"));
 

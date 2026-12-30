@@ -203,7 +203,7 @@ describe("getRecentImportJobs (integration, real Postgres)", () => {
   it("表示に必要なfieldのみ返し、shopId・実行ユーザー・ImportRow本体を含めない", async () => {
     const [job] = await getRecentImportJobs(ownShopId);
     expect(Object.keys(job).sort()).toEqual(
-      ["completedAt", "createdAt", "errorRows", "fileName", "id", "rowCounts", "status", "successRows", "totalRows"].sort(),
+      ["completedAt", "createdAt", "errorRows", "fileName", "id", "mode", "relistedCount", "rowCounts", "soldCount", "status", "successRows", "totalRows"].sort(),
     );
   });
 

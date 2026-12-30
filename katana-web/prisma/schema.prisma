@@ -29,6 +29,14 @@ enum ImportStatus {
   FAILED
 }
 
+// 取込の種類（確定のときに店舗が選ぶ）
+// FULL：全在庫。ファイルにない販売中の商品を SOLD にする
+// PARTIAL：追加・更新だけ。SOLD にしない
+enum ImportMode {
+  FULL
+  PARTIAL
+}
+
 enum ProductHistoryAction {
   CREATE
   UPDATE
@@ -252,6 +260,15 @@ model ImportJob {
   successRows Int @default(0)
 
   errorRows Int @default(0)
+
+  // 確定のときに記録する。確定の前と、この項目を足す前のジョブは null
+  mode ImportMode?
+
+  // この取込で SOLD にした商品の件数
+  soldCount Int?
+
+  // この取込で販売中に戻した商品の件数
+  relistedCount Int?
 
   rows ImportRow[]
 
