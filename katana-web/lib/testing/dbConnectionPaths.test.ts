@@ -380,7 +380,9 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // 取込による SOLD の判定の Step 3-2 で lib/product-import/importPlan.test.ts を追加（74 → 75）
 // 取込による SOLD の判定の Step 3-4 で lib/product-import/preview.test.ts と
 // app/[locale]/dashboard/import/_components/ImportPlanSummary.test.tsx を追加（75 → 77）
-const EXPECTED_UNIT_TEST_COUNT = 77;
+// 取込による SOLD の判定の Step 3-5 で actions/products/relistProduct.test.ts・
+// lib/products/statusChange.test.ts を追加（77 → 79）
+const EXPECTED_UNIT_TEST_COUNT = 79;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;

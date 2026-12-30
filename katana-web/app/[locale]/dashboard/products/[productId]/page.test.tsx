@@ -58,6 +58,9 @@ vi.mock("@/lib/products/detail", () => ({ getOwnProductDetail: vi.fn(), PRODUCT_
 vi.mock("../_components/MarkSoldDialog", () => ({
   default: ({ productId }: { productId: string }) => <div data-testid="mark-sold" data-product-id={productId} />,
 }));
+vi.mock("../_components/RelistDialog", () => ({
+  default: ({ productId }: { productId: string }) => <div data-testid="relist" data-product-id={productId} />,
+}));
 
 import { getAuthContext } from "@/lib/auth/context";
 import { getOwnProductDetail, type OwnProductDetail } from "@/lib/products/detail";
@@ -90,8 +93,8 @@ const PRODUCT: OwnProductDetail = {
     { id: "ph-1", changedAt: new Date("2026-12-01T01:02:00Z"), oldPrice: null, newPrice: 1500000 },
   ],
   changes: [
-    { id: "h-2", createdAt: new Date("2026-12-02T01:02:00Z"), action: "UPDATE", changedByName: "店舗 花子" },
-    { id: "h-1", createdAt: new Date("2026-12-01T01:02:00Z"), action: "IMPORT", changedByName: null },
+    { id: "h-2", createdAt: new Date("2026-12-02T01:02:00Z"), action: "UPDATE", changedByName: "店舗 花子", statusChange: null },
+    { id: "h-1", createdAt: new Date("2026-12-01T01:02:00Z"), action: "IMPORT", changedByName: null, statusChange: null },
   ],
 };
 
@@ -150,9 +153,10 @@ describe("商品の詳細（/dashboard/products/[productId]）", () => {
     expect(html).toContain('data-testid="mark-sold" data-product-id="product-1"');
     expect(html).toContain('href="/dashboard/products/product-1/edit"');
     expect(html).not.toContain(ja.ProductDetail.fields.soldAt);
+    expect(html).not.toContain('data-testid="relist"');
   });
 
-  it("販売済みの商品：販売日時を出し、「編集」と「販売済みにする」は出さない", async () => {
+  it("販売済みの商品：販売日時と「販売中へ戻す」を出し、「編集」と「販売済みにする」は出さない", async () => {
     mockedGetDetail.mockResolvedValue({ ...PRODUCT, status: "SOLD", soldAt: new Date("2026-12-03T01:02:00Z") });
 
     const html = await renderHtml();
@@ -160,8 +164,30 @@ describe("商品の詳細（/dashboard/products/[productId]）", () => {
     expect(html).toContain(ja.ProductStatus.SOLD);
     expect(html).toContain(ja.ProductDetail.fields.soldAt);
     expect(html).toContain("2026/12/03 10:02");
+    expect(html).toContain('data-testid="relist" data-product-id="product-1"');
     expect(html).not.toContain("mark-sold");
     expect(html).not.toContain("/edit");
+  });
+
+  it.each([
+    ["ja", "販売済みにした", "販売中へ戻した（前の販売日時: 2026/12/03 10:02）"],
+    ["en", "Marked as sold", "Returned to sale (previous sold date: 2026/12/03 10:02)"],
+  ] as const)("状態の変更は、どう変わったかと前の販売日時を出す（%s）", async (locale, sold, relisted) => {
+    nav.locale = locale;
+    const soldAt = new Date("2026-12-03T01:02:00Z");
+    const base = { createdAt: soldAt, action: "STATUS_CHANGE" as const, changedByName: null };
+    mockedGetDetail.mockResolvedValue({
+      ...PRODUCT,
+      changes: [
+        { ...base, id: "h-2", statusChange: { to: "ACTIVE", previousSoldAt: soldAt } },
+        { ...base, id: "h-1", statusChange: { to: "SOLD", previousSoldAt: null } },
+      ],
+    });
+
+    const html = await renderHtml();
+
+    expect(html).toContain(sold);
+    expect(html).toContain(relisted);
   });
 
   it("履歴がなければ、その旨を表示する", async () => {

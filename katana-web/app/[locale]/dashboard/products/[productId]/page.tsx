@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireDashboardContext } from "../../_lib/requireDashboardContext";
 import MarkSoldDialog from "../_components/MarkSoldDialog";
 import ProductStatusBadge from "../_components/ProductStatusBadge";
+import RelistDialog from "../_components/RelistDialog";
 
 type ProductDetailPageProps = {
   params: Promise<{ productId: string }>;
@@ -80,6 +81,13 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
               />
             </div>
           )}
+          {product.status === "SOLD" && (
+            <RelistDialog
+              productId={product.id}
+              productCode={product.productCode}
+              productTitle={product.title}
+            />
+          )}
         </div>
       </div>
 
@@ -148,7 +156,16 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
               {product.changes.map((change) => (
                 <TableRow key={change.id}>
                   <TableCell>{formatJstDateTime(change.createdAt)}</TableCell>
-                  <TableCell>{t(`history.actions.${change.action}`)}</TableCell>
+                  <TableCell>
+                    {t(`history.actions.${change.action}`)}
+                    {change.statusChange && (
+                      <p className="text-muted-foreground text-xs">
+                        {t(`history.statusChange.${change.statusChange.to}`, {
+                          previousSoldAt: formatJstDateTime(change.statusChange.previousSoldAt) ?? t("notSet"),
+                        })}
+                      </p>
+                    )}
+                  </TableCell>
                   <TableCell>{change.changedByName ?? t("history.unknownUser")}</TableCell>
                 </TableRow>
               ))}

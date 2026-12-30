@@ -197,6 +197,17 @@
     "success": "商品を販売済みにしました。"
   },
 
+  "Relist": {
+    "title": "この商品を販売中へ戻しますか？",
+    "productCode": "商品コード: {value}",
+    "productTitle": "品名: {value}",
+    "note": "販売日時は消え、市場の集計でも売れていなかったことになります。前の販売日時は、変更の履歴に残ります。",
+    "cancel": "キャンセル",
+    "submit": "販売中へ戻す",
+    "submitting": "処理中...",
+    "success": "商品を販売中へ戻しました。"
+  },
+
   "ProductDetail": {
     "backToProducts": "商品一覧へ戻る",
     "edit": "編集",
@@ -242,6 +253,10 @@
         "IMPORT": "ファイル取り込み",
         "PRICE_CHANGE": "価格の変更",
         "STATUS_CHANGE": "状態の変更"
+      },
+      "statusChange": {
+        "SOLD": "販売済みにした",
+        "ACTIVE": "販売中へ戻した（前の販売日時: {previousSoldAt}）"
       }
     }
   },
