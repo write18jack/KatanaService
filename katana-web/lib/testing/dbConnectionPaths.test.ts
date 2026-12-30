@@ -335,6 +335,7 @@ const rulesOf = (file: string, source: string) =>
  * 実DBに依存する既知のテスト（静的監査用）。Vitest の除外設定とは別に持ち、除外は命名規則（INTEGRATION_TEST_GLOB）だけで行う。
  */
 const KNOWN_DB_INTEGRATION_TEST_FILES = [
+  "actions/product-import/confirm.integration.test.ts",
   "lib/dashboard/marketFilterMasters.integration.test.ts",
   "lib/dashboard/recentImports.integration.test.ts",
   "lib/dashboard/trendPeriod.integration.test.ts",
@@ -920,7 +921,7 @@ describe("テストからの本物のPrisma・テストの分類（リポジト�
     expect(violations).toEqual([]);
   });
 
-  it("規則4：通常テスト25件・統合テスト6件で、統合テストは既知の6ファイルと一致する", () => {
+  it("規則4：通常テストの件数が期待どおりで、統合テストは既知の7ファイルと一致する", () => {
     const audit = auditTestClassification(repoHost, testFiles, KNOWN_DB_INTEGRATION_TEST_FILES);
     expect(audit.unitTests).toHaveLength(EXPECTED_UNIT_TEST_COUNT);
     expect([...audit.integrationTests].sort()).toEqual([...KNOWN_DB_INTEGRATION_TEST_FILES].sort());

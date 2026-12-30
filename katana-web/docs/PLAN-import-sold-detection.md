@@ -228,6 +228,41 @@
 - ブラウザの確認：T1・T2・T4〜T6 は OK、T3 は一部だけ OK。結果と件数は、手順書の7章。
 - **まだ確かめていないこと：** 「全在庫」で SOLD の商品が販売中に戻ること（ブラウザ）、確定の処理の最中に編集や登録が重なったときのロック（実際の DB）、5,000行の時間。
 
+### テストDB での確認（2026-12-30 に準備。DB ではまだ実行していない）
+
+PR #16 のマージの前に行う。統合テスト `actions/product-import/confirm.integration.test.ts`（8件）で、次を確かめる。
+
+| 確かめること | 方法 |
+|---|---|
+| 「全在庫」で、SOLD・販売中に戻す・変更なしが正しく反映される | 実際の DB に、アップロード → プレビュー → 確定を通す |
+| 確定の最中に始めた編集・商品の登録・「販売済みにする」・別の取込の確定が、終わるまで待ち、上書きや間違った SOLD が起きない | 確定をロックの直後で止め、相手の接続がロックを待っていることを `pg_stat_activity` で確かめてから、先へ進める |
+| 編集・商品の登録の最中に始めた確定が、終わるまで待ち、新しい値で判定し直す | 編集・登録の transaction を止めたまま、確定を始める |
+| 5,000行の登録・全件の更新・4,999件の SOLD・4,999件の再掲載が、それぞれ30秒の制限に収まる | 時間を出力する。超えれば、確定が失敗してテストも失敗する |
+
+- 認可（`getAuthContext`）と `revalidatePath` だけをモックにする。DB と判定は本物を使う。
+- テストごとに別の店舗（`isActive=false`）を作り、終わったら、作ったデータだけを消す。残っていれば、teardown の状態 C の確認で失敗する。
+- テストDB のデータはメモリ（tmpfs）の上にあるので、5,000行の時間は、本番の DB より短く出る可能性がある。
+- 実行すると、ほかの統合テスト6ファイルも一緒に動く（runner は、ファイルを選べない）。
+
+**手順**（`docs/TESTING.md` の5章・6章に沿う。操作ごとに承認を得て、1回ずつ行う。失敗したら止まり、やり直さずに報告する。このあいだ、開発用DB は起動しない）
+
+| # | 操作 | 期待する結果 |
+|---|---|---|
+| V1 | `npm run testdb:status`、`npm run testdb:up`（予行）。Docker の読み取りだけ | テストDB のコンテナがない（前回の終わりに削除した記録）。あれば止まり、`docs/TESTING.md` の6章で判断する |
+| V2 | `npm run testdb:up -- --apply` | コンテナの作成・起動と、起動後の照合が成功 |
+| V3 | `npm run testdb:identity`、`npm run testdb:verify` | 本人確認が成功し、状態 A（空） |
+| V4 | migration のゲートを有効にする commit（`66cf6d8` と同じ変更）。関連するテスト・型検査・ESLint | 成功。ほかの8つのゲートは無効のまま |
+| V5 | `npm run testdb:migrate -- --apply` を1回だけ | 9件を適用し、状態 C |
+| V6 | ゲートを無効に戻す commit（V4 の revert）。**V5 が失敗しても必ず行う** | 関連するテストが成功 |
+| V7 | `npm run testdb:identity`、`npm run testdb:verify` | 状態 C |
+| V8 | 統合テストのゲートを2か所とも有効にする commit（`4d8940d` と同じ変更）。関連するテスト・型検査・ESLint | 成功。migration のゲートは無効 |
+| V9 | `npm run test:integration` を1回だけ | 7ファイルが成功（終了コード0）。5,000行の時間を記録する |
+| V10 | ゲートを2か所とも無効に戻す commit（V8 の revert）。**V9 が失敗しても必ず行う** | 関連するテストが成功 |
+| V11 | `npm run testdb:identity`、`npm run testdb:verify` | 状態 C（テストのデータが残っていない）。サーバーが V7 と同じ |
+| V12 | `npm run testdb:down`（予行）、`npm run testdb:down -- --apply` | テストDB のコンテナを削除。開発用のボリュームは変わらない |
+
+準備で確かめたこと：型検査、ESLint、テストの分類の静的テスト、`npm run test:integration:check`（7ファイルを拾う）、`npm run testdb:migrate:check`。V4・V8 で使う以前の変更が、今のコードにもそのまま当てられること（`git apply --check`）。
+
 ## 5. 範囲外
 
 - 間違えて登録した商品の非表示（D8。次の PR）。
@@ -239,6 +274,7 @@
 ## 次のセッションで最初に行うこと
 
 1. `CLAUDE.md` と本ファイルを読む。
-2. ブランチ `feature/import-sold-detection` と、未commit の変更を確かめる。
-3. 「状態」の表で、次に行う Step を確かめる。
-4. DB の操作・migration の適用・commit・push・PR は、ユーザーの承認や指示を受けてから行う。
+2. ブランチ `feature/import-sold-detection` と、未commit の変更を確かめる。PR は #16（`develop` 向け）。
+3. 4章の「テストDB での確認」の V1〜V12 で、どこまで進んだかを確かめ、次の操作の承認を得る。**ゲートを有効にした commit があり、無効に戻す commit がなければ、先に戻す。**
+4. 終わったら、結果を4章と PR #16 の本文に書く。
+5. DB の操作・migration の適用・commit・push は、ユーザーの承認や指示を受けてから行う。
