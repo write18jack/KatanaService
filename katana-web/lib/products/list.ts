@@ -26,11 +26,13 @@ const ORDER_BY: Record<ProductSort, Prisma.ProductOrderByWithRelationInput> = {
 
 /**
  * 自店の商品の一覧を、条件に合うものだけ1ページ分読む。ページが範囲を超えていたら、最後のページにする。
+ * 非表示の商品は出さない。
  * 認可はしないので、shopId には requireDashboardContext() が返す、DB 由来の値だけを渡すこと。
  */
 export async function getOwnProductList(shopId: string, params: ProductListParams): Promise<ProductListPage> {
   const where: Prisma.ProductWhereInput = {
     shopId,
+    deletedAt: null,
     ...(params.status && { status: params.status }),
     ...(params.categoryId && { categoryId: params.categoryId }),
     ...(params.swordEraId && { swordEraId: params.swordEraId }),

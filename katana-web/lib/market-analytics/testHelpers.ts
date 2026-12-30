@@ -62,6 +62,7 @@ export async function createTestProduct(
     price: number | null;
     createdAt: Date;
     soldAt: Date | null;
+    deletedAt: Date | null;
     categoryId: string;
     gradeId: string | null;
     rankId: string | null;
@@ -89,6 +90,7 @@ export async function createTestProduct(
       status: overrides.status ?? "ACTIVE",
       createdAt: overrides.createdAt ?? new Date(),
       soldAt: overrides.soldAt ?? null,
+      deletedAt: overrides.deletedAt ?? null,
     },
     select: { id: true },
   });

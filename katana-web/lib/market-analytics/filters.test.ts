@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { marketFilterSql, marketFilterWhere } from "./filters";
 
 describe("marketFilterWhere", () => {
-  it("フィルタ未指定の場合は空のwhereを返す", () => {
-    expect(marketFilterWhere({})).toEqual({});
+  it("フィルタ未指定でも、非表示の商品を除く", () => {
+    expect(marketFilterWhere({})).toEqual({ deletedAt: null });
   });
 
   it("指定されたフィルタのみwhereに含める", () => {
     expect(marketFilterWhere({ categoryId: "cat-1", provinceId: "prov-1" })).toEqual({
+      deletedAt: null,
       categoryId: "cat-1",
       provinceId: "prov-1",
     });
@@ -24,21 +25,21 @@ describe("marketFilterWhere", () => {
       makerId: "g",
       appraiserId: "h",
     };
-    expect(marketFilterWhere(filters)).toEqual(filters);
+    expect(marketFilterWhere(filters)).toEqual({ deletedAt: null, ...filters });
   });
 });
 
 describe("marketFilterSql", () => {
-  it("フィルタ未指定の場合は空のSQL断片を返す", () => {
+  it("フィルタ未指定でも、非表示の商品を除く", () => {
     const sql = marketFilterSql({});
     expect(sql.values).toEqual([]);
-    expect(sql.text.trim()).toBe("");
+    expect(sql.text).toBe('AND p."deletedAt" IS NULL');
   });
 
   it("単一フィルタはparameterized bindとして組み立てる（文字列埋め込みをしない）", () => {
     const sql = marketFilterSql({ categoryId: "cat-1" });
     expect(sql.values).toEqual(["cat-1"]);
-    expect(sql.text).toContain('p."categoryId"');
+    expect(sql.text).toBe('AND p."deletedAt" IS NULL AND p."categoryId" = $1');
     expect(sql.text).not.toContain("cat-1");
   });
 

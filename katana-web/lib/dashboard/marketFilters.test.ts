@@ -162,6 +162,7 @@ describe("MarketFilters semantics", () => {
       masters(),
     );
     expect(marketFilterWhere(filters)).toEqual({
+      deletedAt: null,
       categoryId: "cat-1",
       gradeId: "grade-1",
       provinceId: "province-1",

@@ -72,6 +72,18 @@ describe("getSoldCount (integration, real Postgres)", () => {
     expect(after).toBe(before);
   });
 
+  it("非表示の商品は含まない", async () => {
+    const before = await getSoldCount({ provinceId: fixture.provinceId }, periodStart, periodEnd);
+    await addProduct({
+      status: "SOLD",
+      soldAt: new Date("2026-04-15T00:00:00.000Z"),
+      deletedAt: new Date("2026-06-01T00:00:00.000Z"),
+      provinceId: fixture.provinceId,
+    });
+    const after = await getSoldCount({ provinceId: fixture.provinceId }, periodStart, periodEnd);
+    expect(after).toBe(before);
+  });
+
   it("MarketFiltersが適用される（別Categoryは含まれない）", async () => {
     const soldAt = new Date("2026-04-10T00:00:00.000Z");
     const beforeMatching = await getSoldCount({ categoryId: fixture.categoryId }, periodStart, periodEnd);

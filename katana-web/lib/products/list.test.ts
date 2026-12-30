@@ -19,12 +19,12 @@ beforeEach(() => {
 });
 
 describe("getOwnProductList", () => {
-  it("条件がなければ、自店の商品を新しい順に50件読む", async () => {
+  it("条件がなければ、自店の商品（非表示を除く）を新しい順に50件読む", async () => {
     await expect(getOwnProductList("shop-a", DEFAULTS)).resolves.toEqual({ products: [], total: 120, page: 1, totalPages: 3 });
 
-    expect(mockedCount).toHaveBeenCalledWith({ where: { shopId: "shop-a" } });
+    expect(mockedCount).toHaveBeenCalledWith({ where: { shopId: "shop-a", deletedAt: null } });
     expect(mockedFindMany.mock.calls[0][0]).toMatchObject({
-      where: { shopId: "shop-a" }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: 0, take: 50,
+      where: { shopId: "shop-a", deletedAt: null }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: 0, take: 50,
     });
   });
 
@@ -33,6 +33,7 @@ describe("getOwnProductList", () => {
 
     const where = {
       shopId: "shop-a",
+      deletedAt: null,
       status: "ACTIVE",
       categoryId: "category-1",
       swordEraId: "era-1",
