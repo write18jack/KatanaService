@@ -248,7 +248,7 @@ PR #16 のマージの前に行う。統合テスト `actions/product-import/con
 
 | # | 操作 | 期待する結果 |
 |---|---|---|
-| V1 | `npm run testdb:status`、`npm run testdb:up`（予行）。Docker の読み取りだけ | テストDB のコンテナがない（前回の終わりに削除した記録）。あれば止まり、`docs/TESTING.md` の6章で判断する |
+| V1 | `npm run testdb:status`、`npm run testdb:up`（予行）。Docker の読み取りだけ | テストDB のコンテナがない（前回の終わりに削除した記録）。開発用のコンテナ `katana-db` も存在しない（停止中でも、V3・V5 が止まる）。あれば止まり、`docs/TESTING.md` の6章で判断する |
 | V2 | `npm run testdb:up -- --apply` | コンテナの作成・起動と、起動後の照合が成功 |
 | V3 | `npm run testdb:identity`、`npm run testdb:verify` | 本人確認が成功し、状態 A（空） |
 | V4 | migration のゲートを有効にする commit（`66cf6d8` と同じ変更）。関連するテスト・型検査・ESLint | 成功。ほかの8つのゲートは無効のまま |
@@ -260,6 +260,14 @@ PR #16 のマージの前に行う。統合テスト `actions/product-import/con
 | V10 | ゲートを2か所とも無効に戻す commit（V8 の revert）。**V9 が失敗しても必ず行う** | 関連するテストが成功 |
 | V11 | `npm run testdb:identity`、`npm run testdb:verify` | 状態 C（テストのデータが残っていない）。サーバーが V7 と同じ |
 | V12 | `npm run testdb:down`（予行）、`npm run testdb:down -- --apply` | テストDB のコンテナを削除。開発用のボリュームは変わらない |
+
+**実施の記録**
+
+- V1（2026-12-30）：コンテナなし、5434番は空き。期待どおり。
+- V2（2026-12-30）：コンテナを作成・起動し、起動後の照合も成功。
+- V3（2026-12-30）：**止まった。** `testdb:identity` が `DOCKER_IDENTITY_MISMATCH`（development container katana-db, development volume）。テストDB の道具は、開発用のコンテナ `katana-db` が存在しないこと（停止中でも不可）と、開発用のボリュームを使うコンテナがないことを条件にしている。今は、停止中の `katana-db` がある。テストDB 側の異常ではない。`testdb:verify` は実行していない。V5 の migration も同じ条件で止まる。
+- V3 のやり直し（2026-12-30、承認を得て実施）：停止中の `katana-db` のコンテナだけを `docker compose rm --force db` で削除した（安全装置は変えていない）。データのボリューム `katana-web_postgres_data` は、削除の前後で作成日時・ラベルとも同じ。その後、`testdb:identity` は成功、`testdb:verify` は状態 A（空）。コンテナ ID は `e5a6464567e0…`、postmaster の起動は `2026-12-30T07:20:37.659656Z`。
+- **開発用DB を次に使うときは、1回目だけ `docker compose up -d db` で起動する**（コンテナを作り直す。データはボリュームに残っている）。V12 が終わるまでは起動しない。
 
 準備で確かめたこと：型検査、ESLint、テストの分類の静的テスト、`npm run test:integration:check`（7ファイルを拾う）、`npm run testdb:migrate:check`。V4・V8 で使う以前の変更が、今のコードにもそのまま当てられること（`git apply --check`）。
 
