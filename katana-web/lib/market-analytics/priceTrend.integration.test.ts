@@ -262,6 +262,21 @@ describe("priceTrend (integration, real Postgres)", () => {
       });
     });
 
+    it("非表示の商品は、非表示にする前の時点のSnapshotからも除外される", async () => {
+      await withFixture(async (fixture, track) => {
+        const createdAt = d("2026-01-01T00:00:00.000Z");
+        const visible = await createTestProduct(fixture, { createdAt });
+        const hidden = await createTestProduct(fixture, { createdAt, deletedAt: d("2026-06-01T00:00:00.000Z") });
+        track(visible.id);
+        track(hidden.id);
+        await createPriceHistory(visible.id, null, 100, createdAt);
+        await createPriceHistory(hidden.id, null, 900, createdAt);
+
+        const snapshot = await getMarketSnapshotAt({ categoryId: fixture.categoryId }, d("2026-01-15T00:00:00.000Z"));
+        expect(snapshot).toEqual({ inventoryCount: 1, disclosedPriceCount: 1, averagePrice: 100, medianPrice: 100 });
+      });
+    });
+
     it("MarketFiltersが過去Snapshotにも適用される（現在のmaster FK値を使用）", async () => {
       await withFixture(async (fixture, track) => {
         const asOf = d("2026-01-20T00:00:00.000Z");

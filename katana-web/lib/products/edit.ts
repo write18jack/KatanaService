@@ -7,6 +7,8 @@ export type OwnProductForEdit = {
   productCode: string;
   title: string;
   status: ProductStatus;
+  /** 非表示にした日時。非表示の商品は編集できない */
+  deletedAt: Date | null;
   price: number | null;
   bladeLength: string | null;
   curvature: string | null;
@@ -29,6 +31,7 @@ export async function getOwnProductForEdit(shopId: string, productId: string): P
       productCode: true,
       title: true,
       status: true,
+      deletedAt: true,
       price: true,
       bladeLength: true,
       curvature: true,
@@ -50,6 +53,7 @@ export async function getOwnProductForEdit(shopId: string, productId: string): P
     productCode: product.productCode,
     title: product.title,
     status: product.status,
+    deletedAt: product.deletedAt,
     price: product.price,
     bladeLength: product.bladeLength?.toString() ?? null,
     curvature: product.curvature?.toString() ?? null,

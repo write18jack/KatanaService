@@ -53,15 +53,15 @@ export async function getDashboardPriceTrend(
 }
 
 /**
- * 自店の商品件数（販売中 / SOLD）。
+ * 自店の商品件数（販売中 / SOLD）。非表示の商品は数えない。
  * 市場分析とは別責務のため市場フィルターは受け取らず、server-sideのshopIdのみで限定する。
  */
 export async function getOwnShopProductCounts(
   shopId: string,
 ): Promise<{ activeCount: number; soldCount: number }> {
   const [activeCount, soldCount] = await Promise.all([
-    prisma.product.count({ where: { shopId, status: "ACTIVE" } }),
-    prisma.product.count({ where: { shopId, status: "SOLD" } }),
+    prisma.product.count({ where: { shopId, deletedAt: null, status: "ACTIVE" } }),
+    prisma.product.count({ where: { shopId, deletedAt: null, status: "SOLD" } }),
   ]);
 
   return { activeCount, soldCount };

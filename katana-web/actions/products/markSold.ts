@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getAuthContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
+import { HIDDEN_PRODUCT_ERROR } from "@/lib/products/visibility";
 
 type MarkSoldResult = { success?: string; error?: string };
 
@@ -31,6 +32,10 @@ export async function markProductAsSold(productId: string): Promise<MarkSoldResu
     return { error: "商品が見つかりません。" };
   }
 
+  if (product.deletedAt) {
+    return { error: HIDDEN_PRODUCT_ERROR };
+  }
+
   if (product.status !== "ACTIVE") {
     return { error: "この商品はすでに販売済み、または対象外の状態です。" };
   }
@@ -43,7 +48,7 @@ export async function markProductAsSold(productId: string): Promise<MarkSoldResu
       // 同時リクエスト対策: ACTIVEの行だけを条件付きで更新する。
       // 先行リクエストがSOLDにした後は条件に一致せず0件となり、soldAtも上書きされない。
       const { count } = await tx.product.updateMany({
-        where: { id: productId, shopId, status: "ACTIVE" },
+        where: { id: productId, shopId, deletedAt: null, status: "ACTIVE" },
         data: {
           status: "SOLD",
           soldAt,

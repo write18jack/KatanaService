@@ -18,7 +18,7 @@ vi.mock("@/lib/auth/context", async (importOriginal) => {
 const tx = vi.hoisted(() => ({
   $queryRaw: vi.fn(),
   importJob: { count: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-  importRow: { update: vi.fn() },
+  importRow: { update: vi.fn(), updateMany: vi.fn() },
   product: { findMany: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   priceHistory: { createMany: vi.fn() },
   productHistory: { createMany: vi.fn() },
@@ -223,6 +223,7 @@ function existingProduct(product: typeof PRODUCT_A | typeof PRODUCT_B, price: nu
     price,
     bladeLength: null as number | null,
     curvature: null as number | null,
+    deletedAt: null as Date | null,
   };
 }
 
@@ -336,6 +337,14 @@ function installDb() {
     }
     throw new Error("ImportRow not found");
   });
+
+  tx.importRow.updateMany.mockImplementation(
+    async ({ where, data }: { where: { id: { in: string[] }; importJobId: string }; data: Partial<RowState> }) => {
+      const rows = current().jobs.get(where.importJobId)?.rows.filter((r) => where.id.in.includes(r.id)) ?? [];
+      for (const row of rows) Object.assign(row, data);
+      return { count: rows.length };
+    },
+  );
 
   tx.$queryRaw.mockResolvedValue([]);
 
@@ -1232,6 +1241,24 @@ describe("confirmImport: 全在庫・追加と更新だけ", () => {
       newValue: { status: "ACTIVE", soldAt: null, importJobId: JOB_A.id },
     });
     expect(job(JOB_A.id)).toMatchObject({ relistedCount: 1, soldCount: 0 });
+  });
+
+  it.each(["FULL", "PARTIAL"] as const)("非表示の商品が載っていても変えず、行を理由つきの SKIPPED にする（%s）", async (mode) => {
+    signInAs(SESSION_A);
+    seedJob(JOB_A);
+    seedProducts([{ ...existingProduct(PRODUCT_A, 1000000), deletedAt: new Date("2026-12-01T00:00:00Z") }]);
+    const before = structuredClone(db.state.products);
+
+    await expect(confirm(JOB_A.id, mode)).resolves.toEqual({ success: "取込を確定しました。" });
+
+    expect(db.state.products).toEqual(before);
+    expect(db.state.productHistories).toEqual([]);
+    expect(db.state.priceHistories).toEqual([]);
+    expect(job(JOB_A.id)).toMatchObject({ status: "COMPLETED", soldCount: 0, relistedCount: 0 });
+    expect(job(JOB_A.id).rows[0]).toMatchObject({
+      status: "SKIPPED",
+      message: "非表示の商品のため、取り込みませんでした。",
+    });
   });
 
   it("内容が変わらない商品は、書き換えず、履歴も増やさない", async () => {

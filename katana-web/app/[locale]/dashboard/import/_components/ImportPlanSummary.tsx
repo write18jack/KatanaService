@@ -57,6 +57,11 @@ export default function ImportPlanSummary({ plan }: { plan: ImportModePreview })
         note="販売済みですが、ファイルに載っている商品です。販売日時は消え、変更の履歴に残ります。"
         products={plan.relisted}
       />
+      <ProductList
+        title="非表示のため取り込まない商品"
+        note="ファイルに載っていますが、非表示にしているので変わりません。取り込むには、商品の一覧で「非表示」を選び、先に表示に戻してください。"
+        products={plan.hidden}
+      />
     </div>
   );
 }

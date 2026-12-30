@@ -12,7 +12,7 @@ type EditProductPageProps = {
   params: Promise<{ productId: string }>;
 };
 
-/** 自店の販売中の商品の編集。販売済みの商品は編集できないので、詳細画面へ移す（docs/PLAN-product-management.md の D3） */
+/** 自店の販売中の商品の編集。販売済み・非表示の商品は編集できないので、詳細画面へ移す（docs/PLAN-product-management.md の D3） */
 export default async function EditProductPage({ params }: EditProductPageProps) {
   const { productId } = await params;
   // 商品の取得前に、DBの最新状態で認可する（shopIdはDB由来）
@@ -23,7 +23,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   if (!product) {
     notFound();
   }
-  if (product.status !== "ACTIVE") {
+  if (product.status !== "ACTIVE" || product.deletedAt) {
     return redirect({ href: `/dashboard/products/${product.id}`, locale: await getLocale() });
   }
 

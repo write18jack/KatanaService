@@ -13,12 +13,15 @@ import { toProductSnapshot } from "@/lib/products/snapshot";
 export type CreateProductResult = { productId: string; error?: undefined } | { error: string };
 
 const CODE_TAKEN_ERROR = "この管理番号の商品は、すでに登録されています。";
+const CODE_HIDDEN_ERROR =
+  "この管理番号は、非表示の商品が使っています。商品の一覧で「非表示」を選んでその商品を開き、表示に戻してから編集してください。";
 
 /**
  * 自店の商品を1件登録する（状態は ACTIVE）。
  * - 認可は DB の最新の状態で行い、店舗は DB 由来の shopId に固定する（入力の shopId・status などは受け取らない）。
  * - 商品・価格の履歴（価格があるとき）・変更の履歴を、1つのトランザクションで書く。取込の新規登録と同じ形にする。
  * - 管理番号は店舗の中で一意。重複は DB の一意制約で確かめる（同時の登録でも片方だけが通る）。
+ *   非表示の商品と重なったときは、一覧に出ていない理由が分かるように、別の案内を返す。
  * - DB 障害などの例外は捕捉せずに伝播させる。
  */
 export async function createProduct(values: unknown): Promise<CreateProductResult> {
@@ -76,6 +79,11 @@ export async function createProduct(values: unknown): Promise<CreateProductResul
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      const existing = await prisma.product.findUnique({
+        where: { shopId_productCode: { shopId, productCode } },
+        select: { deletedAt: true },
+      });
+      if (existing?.deletedAt) return { error: CODE_HIDDEN_ERROR };
       return { error: CODE_TAKEN_ERROR };
     }
     throw error;

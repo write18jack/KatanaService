@@ -1,6 +1,5 @@
 "use client";
 
-import type { ProductStatus } from "@prisma/client";
 import { Eye, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -12,19 +11,20 @@ type ProductRowActionsProps = {
   productId: string;
   productCode: string;
   productTitle: string;
-  status: ProductStatus;
+  /** 販売中で、非表示でない商品だけ、編集と「販売済みにする」ができる */
+  canChange: boolean;
 };
 
 export default function ProductRowActions({
   productId,
   productCode,
   productTitle,
-  status,
+  canChange,
 }: ProductRowActionsProps) {
   const t = useTranslations("Products.actions");
   return (
     <div className="flex items-center justify-end gap-2">
-      {status === "ACTIVE" && (
+      {canChange && (
         <MarkSoldDialog
           productId={productId}
           productCode={productCode}
@@ -38,7 +38,7 @@ export default function ProductRowActions({
         </Link>
       </Button>
 
-      {status === "ACTIVE" && (
+      {canChange && (
         <Button variant="outline" size="icon" asChild>
           <Link href={`/dashboard/products/${productId}/edit`} aria-label={t("edit", { code: productCode })}>
             <Pencil className="h-4 w-4" />

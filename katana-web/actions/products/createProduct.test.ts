@@ -14,7 +14,7 @@ const tx = vi.hoisted(() => ({
   productHistory: { create: vi.fn() },
 }));
 
-vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: vi.fn() } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { product: { findUnique: vi.fn() }, $transaction: vi.fn() } }));
 
 import { revalidatePath } from "next/cache";
 import { getAuthContext } from "@/lib/auth/context";
@@ -158,6 +158,19 @@ describe("createProduct", () => {
     await expect(createProduct(VALID)).resolves.toEqual({ error: "この管理番号の商品は、すでに登録されています。" });
     expect(tx.productHistory.create).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("管理番号が自店の非表示の商品と重なったら、表示に戻す方法を案内する", async () => {
+    tx.product.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "test" }),
+    );
+    vi.mocked(prisma.product.findUnique).mockResolvedValueOnce({ deletedAt: new Date() } as never);
+
+    await expect(createProduct(VALID)).resolves.toEqual({ error: expect.stringContaining("非表示の商品が使っています") });
+    expect(prisma.product.findUnique).toHaveBeenCalledWith({
+      where: { shopId_productCode: { shopId: "shop-a", productCode: "A-001" } },
+      select: { deletedAt: true },
+    });
   });
 
   it("履歴の書き込みに失敗したら、例外を伝える（トランザクションごと取り消される）", async () => {

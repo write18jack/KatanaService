@@ -169,7 +169,7 @@ beforeEach(() => {
     ALL_PRODUCTS.filter((p) => !args?.where?.shopId || p.shopId === args.where.shopId).length) as never);
   mockedFindMany.mockImplementation((async (args: { where?: { shopId?: string } }) =>
     ALL_PRODUCTS.filter((p) => !args?.where?.shopId || p.shopId === args.where.shopId).map(
-      ({ id, productCode, title, price, status }) => ({ id, productCode, title, price, status }),
+      ({ id, productCode, title, price, status }) => ({ id, productCode, title, price, status, deletedAt: null }),
     )) as never);
 });
 
@@ -197,7 +197,7 @@ describe("商品一覧ページ: 店舗間の認可", () => {
 
     const products = await renderedProducts();
 
-    expect(Object.keys(products![0]).sort()).toEqual(["id", "price", "productCode", "status", "title"]);
+    expect(Object.keys(products![0]).sort()).toEqual(["id", "isHidden", "price", "productCode", "status", "title"]);
     const select = (mockedFindMany.mock.calls[0][0] as { select: Record<string, boolean> }).select;
     expect(select).not.toHaveProperty("shopId");
   });
@@ -313,6 +313,21 @@ describe("商品一覧ページ: 検索", () => {
     expect(findElement(noMatch, ProductTable)).toBeNull();
   });
 
+  it("非表示の商品だけがある店舗では、登録の案内に、非表示の商品を見るリンクを出す", async () => {
+    signInAs(SESSION_A);
+    mockedFindMany.mockResolvedValue([]);
+    mockedCount.mockImplementation((async (args: { where: { deletedAt: unknown } }) => (args.where.deletedAt === null ? 0 : 1)) as never);
+
+    const emptyState = findElement(await renderTree(), EmptyState);
+    expect(emptyState?.props).toEqual({ hasHidden: true });
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="ja" messages={ja}>
+        {emptyState}
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain('href="/dashboard/products?status=HIDDEN"');
+  });
+
   it.each([
     ["ja", ja],
     ["en", en],
@@ -320,8 +335,9 @@ describe("商品一覧ページ: 検索", () => {
     signInAs(SESSION_A);
     mockedCount.mockResolvedValue(120);
     mockedFindMany.mockResolvedValue([
-      { id: "p-1", productCode: "A-001", title: "無銘", price: null, status: "ACTIVE" },
-      { id: "p-2", productCode: "A-002", title: "正宗", price: 1000000, status: "SOLD" },
+      { id: "p-1", productCode: "A-001", title: "無銘", price: null, status: "ACTIVE", deletedAt: null },
+      { id: "p-2", productCode: "A-002", title: "正宗", price: 1000000, status: "SOLD", deletedAt: null },
+      { id: "p-3", productCode: "A-003", title: "重複", price: 1000000, status: "ACTIVE", deletedAt: new Date() },
     ] as never);
 
     const html = renderToStaticMarkup(
@@ -348,5 +364,9 @@ describe("商品一覧ページ: 検索", () => {
     expect(html).toContain('href="/dashboard/products/p-1/edit"');
     expect(html).toContain('href="/dashboard/products/p-2"');
     expect(html).not.toContain('href="/dashboard/products/p-2/edit"');
+    // 非表示の商品は、元の状態と「非表示」を並べて出し、編集は出さない
+    expect(html).toContain(messages.ProductStatus.HIDDEN);
+    expect(html).toContain('href="/dashboard/products/p-3"');
+    expect(html).not.toContain('href="/dashboard/products/p-3/edit"');
   });
 });

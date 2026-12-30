@@ -23,6 +23,8 @@ export type OwnProductDetail = {
   curvature: number | null;
   listedAt: Date | null;
   soldAt: Date | null;
+  /** 非表示にした日時。null なら表示中 */
+  deletedAt: Date | null;
   updatedAt: Date;
   priceChanges: { id: string; changedAt: Date; oldPrice: number | null; newPrice: number | null }[];
   changes: {
@@ -39,6 +41,7 @@ const NAME = { select: { name: true } } as const;
 
 /**
  * 自店の商品の詳細と、その商品の履歴（新しい順。それぞれ PRODUCT_HISTORY_LIMIT 件まで）。
+ * 非表示の商品も返す（表示に戻す操作のため）。
  * 商品がないときも、他店の商品のときも null を返す（他店の商品があることを伝えない）。
  * 認可はしないので、shopId には requireDashboardContext() が返す、DB 由来の値だけを渡すこと。
  */
@@ -63,6 +66,7 @@ export async function getOwnProductDetail(shopId: string, productId: string): Pr
       curvature: true,
       listedAt: true,
       soldAt: true,
+      deletedAt: true,
       updatedAt: true,
       priceHistories: {
         orderBy: [{ changedAt: "desc" }, { id: "desc" }],
@@ -96,6 +100,7 @@ export async function getOwnProductDetail(shopId: string, productId: string): Pr
     curvature: product.curvature === null ? null : Number(product.curvature),
     listedAt: product.listedAt,
     soldAt: product.soldAt,
+    deletedAt: product.deletedAt,
     updatedAt: product.updatedAt,
     priceChanges: product.priceHistories,
     changes: product.histories.map(({ id, createdAt, action, oldValue, newValue, changedBy }) => ({

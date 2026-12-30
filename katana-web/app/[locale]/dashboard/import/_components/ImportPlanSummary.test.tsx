@@ -11,6 +11,7 @@ const EMPTY: ImportModePreview = {
   invalidCount: 0,
   relisted: [],
   sold: [],
+  hidden: [],
   activeCount: 0,
   isLargeSold: false,
 };
@@ -29,6 +30,12 @@ describe("ImportPlanSummary", () => {
     expect(html).toContain("消えた刀");
     expect(html).toContain("販売中に戻る商品（1件）");
     expect(html).toContain("BACK-1");
+  });
+
+  it("非表示のため取り込まない商品を、件数と一覧で出す", () => {
+    const html = render({ hidden: [{ id: "3", productCode: "HIDDEN-1", title: "間違えた刀" }] });
+    expect(html).toContain("非表示のため取り込まない商品（1件）");
+    expect(html).toContain("HIDDEN-1");
   });
 
   it("対象がなければ一覧を出さない。マスタの変更によるエラーは、あるときだけ出す", () => {

@@ -339,7 +339,7 @@ runner は URL を子プロセスの環境変数に入れず、URL の SHA-256 �
 
 - Docker の対象の同一性：`testdb:identity` が成功（プロジェクト・ラベル・`127.0.0.1:5434` だけ・tmpfs・マウント・healthy・イメージ・開発用の記録）
 - 正しい DB と postmaster：`testdb:verify` の本人確認の4項目が成功し、postmaster の識別情報を記録した
-- migration の9件が、名前で完全に一致し、失敗・ロールバック・重複がない（`testdb:verify` の状態 C の判定に含まれる）
+- migration の10件が、名前で完全に一致し、失敗・ロールバック・重複がない（`testdb:verify` の状態 C の判定に含まれる）
 - 状態 C（15テーブルが空、想定外のオブジェクトがない）
 - 開発用DB への影響がない（up・down の事後の照合と、Phase 4 の件数の照合）
 - 固定ゲートが7つとも無効（migration のゲートを戻した）。Step 4-13B 以降は8つとも無効、Step 4-13C 以降は9つとも無効

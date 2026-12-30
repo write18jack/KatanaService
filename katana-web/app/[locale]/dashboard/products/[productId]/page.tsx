@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireDashboardContext } from "../../_lib/requireDashboardContext";
 import MarkSoldDialog from "../_components/MarkSoldDialog";
 import ProductStatusBadge from "../_components/ProductStatusBadge";
+import ProductVisibilityDialog from "../_components/ProductVisibilityDialog";
 import RelistDialog from "../_components/RelistDialog";
 
 type ProductDetailPageProps = {
@@ -52,6 +53,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     fields.push([t("fields.soldAt"), formatJstDateTime(product.soldAt)]);
   }
 
+  const isHidden = product.deletedAt !== null;
+  if (isHidden) {
+    fields.push([t("fields.hiddenAt"), formatJstDateTime(product.deletedAt)]);
+  }
+  const dialogProps = { productId: product.id, productCode: product.productCode, productTitle: product.title };
+
   return (
     <div className="space-y-8 py-4 sm:p-8">
       <div className="space-y-2">
@@ -64,31 +71,34 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold break-all">{product.title}</h1>
-            <ProductStatusBadge status={product.status} />
+            <ProductStatusBadge status={product.status} isHidden={isHidden} />
           </div>
-          {product.status === "ACTIVE" && (
+          {isHidden ? (
+            <ProductVisibilityDialog operation="restore" {...dialogProps} />
+          ) : (
             <div className="flex flex-wrap gap-2">
-              <Button asChild>
-                <Link href={`/dashboard/products/${product.id}/edit`}>
-                  <Pencil className="h-4 w-4" />
-                  {t("edit")}
-                </Link>
-              </Button>
-              <MarkSoldDialog
-                productId={product.id}
-                productCode={product.productCode}
-                productTitle={product.title}
-              />
+              {product.status === "ACTIVE" ? (
+                <>
+                  <Button asChild>
+                    <Link href={`/dashboard/products/${product.id}/edit`}>
+                      <Pencil className="h-4 w-4" />
+                      {t("edit")}
+                    </Link>
+                  </Button>
+                  <MarkSoldDialog {...dialogProps} />
+                </>
+              ) : (
+                <RelistDialog {...dialogProps} />
+              )}
+              <ProductVisibilityDialog operation="hide" {...dialogProps} />
             </div>
           )}
-          {product.status === "SOLD" && (
-            <RelistDialog
-              productId={product.id}
-              productCode={product.productCode}
-              productTitle={product.title}
-            />
-          )}
         </div>
+        {isHidden && (
+          <p className="bg-muted rounded-md border p-3 text-sm" role="status">
+            {t("hiddenNotice")}
+          </p>
+        )}
       </div>
 
       <Card>

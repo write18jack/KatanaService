@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/prisma", () => ({ prisma: { product: { count: vi.fn(), findMany: vi.fn() } } }));
 
 import { prisma } from "@/lib/prisma";
-import { getOwnProductList } from "./list";
+import { getOwnProductList, hasHiddenProducts } from "./list";
 import type { ProductListParams } from "./listParams";
 
 const mockedCount = vi.mocked(prisma.product.count);
@@ -19,12 +19,12 @@ beforeEach(() => {
 });
 
 describe("getOwnProductList", () => {
-  it("条件がなければ、自店の商品を新しい順に50件読む", async () => {
+  it("条件がなければ、自店の商品（非表示を除く）を新しい順に50件読む", async () => {
     await expect(getOwnProductList("shop-a", DEFAULTS)).resolves.toEqual({ products: [], total: 120, page: 1, totalPages: 3 });
 
-    expect(mockedCount).toHaveBeenCalledWith({ where: { shopId: "shop-a" } });
+    expect(mockedCount).toHaveBeenCalledWith({ where: { shopId: "shop-a", deletedAt: null } });
     expect(mockedFindMany.mock.calls[0][0]).toMatchObject({
-      where: { shopId: "shop-a" }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: 0, take: 50,
+      where: { shopId: "shop-a", deletedAt: null }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], skip: 0, take: 50,
     });
   });
 
@@ -33,6 +33,7 @@ describe("getOwnProductList", () => {
 
     const where = {
       shopId: "shop-a",
+      deletedAt: null,
       status: "ACTIVE",
       categoryId: "category-1",
       swordEraId: "era-1",
@@ -43,6 +44,17 @@ describe("getOwnProductList", () => {
     };
     expect(mockedCount).toHaveBeenCalledWith({ where });
     expect(mockedFindMany.mock.calls[0][0]?.where).toEqual(where);
+  });
+
+  it("状態に HIDDEN を選ぶと、状態によらず非表示の商品だけを読む", async () => {
+    const row = { id: "p-1", productCode: "A-001", title: "無銘", price: null, status: "SOLD" };
+    mockedFindMany.mockResolvedValue([{ ...row, deletedAt: new Date() }] as never);
+
+    const { products } = await getOwnProductList("shop-a", { ...DEFAULTS, status: "HIDDEN" });
+
+    expect(mockedCount).toHaveBeenCalledWith({ where: { shopId: "shop-a", deletedAt: { not: null } } });
+    expect(mockedFindMany.mock.calls[0][0]?.where).toEqual({ shopId: "shop-a", deletedAt: { not: null } });
+    expect(products).toEqual([{ ...row, isHidden: true }]);
   });
 
   it.each(["price_asc", "price_desc"] as const)("%s では、価格のない商品を最後に置く", async (sort) => {
@@ -61,4 +73,14 @@ describe("getOwnProductList", () => {
     mockedCount.mockResolvedValue(0);
     await expect(getOwnProductList("shop-a", { ...DEFAULTS, page: 99 })).resolves.toMatchObject({ page: 1, totalPages: 1 });
   });
+});
+
+it.each([
+  [0, false],
+  [1, true],
+])("hasHiddenProducts：自店の非表示の商品が %i 件なら %s", async (count, expected) => {
+  mockedCount.mockResolvedValue(count);
+
+  await expect(hasHiddenProducts("shop-a")).resolves.toBe(expected);
+  expect(mockedCount).toHaveBeenCalledWith({ where: { shopId: "shop-a", deletedAt: { not: null } }, take: 1 });
 });

@@ -99,15 +99,15 @@ describe("getDashboardMarketSummary", () => {
 });
 
 describe("getOwnShopProductCounts", () => {
-  it("自店のACTIVE/SOLD件数はshopIdとstatusのみで限定し、市場フィルターを適用しない", async () => {
+  it("自店のACTIVE/SOLD件数はshopIdとstatusで限定し、非表示の商品を除き、市場フィルターを適用しない", async () => {
     vi.mocked(prisma.product.count).mockResolvedValueOnce(128).mockResolvedValueOnce(32);
 
     const counts = await getOwnShopProductCounts("shop-1");
 
     expect(counts).toEqual({ activeCount: 128, soldCount: 32 });
     expect(prisma.product.count).toHaveBeenCalledTimes(2);
-    expect(prisma.product.count).toHaveBeenNthCalledWith(1, { where: { shopId: "shop-1", status: "ACTIVE" } });
-    expect(prisma.product.count).toHaveBeenNthCalledWith(2, { where: { shopId: "shop-1", status: "SOLD" } });
+    expect(prisma.product.count).toHaveBeenNthCalledWith(1, { where: { shopId: "shop-1", deletedAt: null, status: "ACTIVE" } });
+    expect(prisma.product.count).toHaveBeenNthCalledWith(2, { where: { shopId: "shop-1", deletedAt: null, status: "SOLD" } });
   });
 });
 

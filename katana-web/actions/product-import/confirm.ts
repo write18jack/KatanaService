@@ -26,6 +26,8 @@ export type ConfirmImportInput = z.infer<typeof confirmInputSchema>;
 /** 1回の SQL に渡す件数。PostgreSQL のパラメータ数の上限を超えないように分ける */
 const WRITE_CHUNK_SIZE = 500;
 
+const HIDDEN_ROW_MESSAGE = "非表示の商品のため、取り込みませんでした。";
+
 /** 条件付き更新でジョブの実行権（PENDING → PROCESSING）を取得できなかったことを示す */
 class ImportJobNotClaimableError extends Error {}
 
@@ -61,6 +63,13 @@ async function applyImportPlan(
     await tx.importRow.update({
       where: { id: row.rowId },
       data: { status: "ERROR", message: row.message },
+    });
+  }
+
+  for (const rows of chunk(plan.hidden)) {
+    await tx.importRow.updateMany({
+      where: { id: { in: rows.map((row) => row.rowId) }, importJobId },
+      data: { status: "SKIPPED", message: HIDDEN_ROW_MESSAGE },
     });
   }
 

@@ -46,6 +46,13 @@ describe("currentMetrics (integration, real Postgres)", () => {
       expect(after).toBe(before);
     });
 
+    it("非表示の商品は含まない", async () => {
+      const before = await getMarketInventoryCount({ provinceId: fixture.provinceId });
+      await addProduct({ deletedAt: new Date(), provinceId: fixture.provinceId });
+      const after = await getMarketInventoryCount({ provinceId: fixture.provinceId });
+      expect(after).toBe(before);
+    });
+
     it("price=nullのACTIVE商品も含む", async () => {
       const before = await getMarketInventoryCount({ rankId: fixture.rankId });
       await addProduct({ status: "ACTIVE", price: null, rankId: fixture.rankId });
@@ -66,7 +73,7 @@ describe("currentMetrics (integration, real Postgres)", () => {
   });
 
   describe("getAveragePrice", () => {
-    it("ACTIVE + priceありは含む、price=nullは除外、SOLD/inactive Shopも除外される", async () => {
+    it("ACTIVE + priceありは含む、price=nullは除外、SOLD/inactive Shop/非表示も除外される", async () => {
       const periodKey = fixture.gradeId;
       await Promise.all([
         addProduct({ status: "ACTIVE", price: 100, gradeId: periodKey }),
@@ -74,13 +81,14 @@ describe("currentMetrics (integration, real Postgres)", () => {
         addProduct({ status: "ACTIVE", price: null, gradeId: periodKey }),
         addProduct({ status: "SOLD", soldAt: new Date(), price: 999999, gradeId: periodKey }),
         addProduct({ shopId: fixture.inactiveShopId, price: 999999, gradeId: periodKey }),
+        addProduct({ deletedAt: new Date(), price: 999999, gradeId: periodKey }),
       ]);
 
       const result = await getAveragePrice({ gradeId: periodKey });
 
       expect(result.disclosedPriceCount).toBe(2);
       expect(result.averagePrice).toBe(150);
-      expect(result.totalInventoryCount).toBe(3); // ACTIVE 3件（price null含む）、SOLD/inactiveは除外
+      expect(result.totalInventoryCount).toBe(3); // ACTIVE 3件（price null含む）、SOLD/inactive/非表示は除外
     });
 
     it("価格公開商品が0件の場合averagePrice=null", async () => {
@@ -128,13 +136,14 @@ describe("currentMetrics (integration, real Postgres)", () => {
       await cleanupMarketTestFixture(isolated, []);
     });
 
-    it("price=null / SOLD / inactive Shopは中央値計算から除外される", async () => {
+    it("price=null / SOLD / inactive Shop / 非表示は中央値計算から除外される", async () => {
       const key = fixture.rankId;
       const before = await getMedianPrice({ rankId: key });
       await Promise.all([
         addProduct({ price: null, rankId: key }),
         addProduct({ status: "SOLD", soldAt: new Date(), price: 123456789, rankId: key }),
         addProduct({ shopId: fixture.inactiveShopId, price: 123456789, rankId: key }),
+        addProduct({ deletedAt: new Date(), price: 123456789, rankId: key }),
       ]);
       const after = await getMedianPrice({ rankId: key });
       expect(after).toBe(before);

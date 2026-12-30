@@ -37,6 +37,8 @@ enum ImportMode {
   PARTIAL
 }
 
+// DELETE：非表示にした（商品と履歴は残す）
+// RESTORE：非表示の商品を、表示に戻した
 enum ProductHistoryAction {
   CREATE
   UPDATE
@@ -44,6 +46,7 @@ enum ProductHistoryAction {
   IMPORT
   PRICE_CHANGE
   STATUS_CHANGE
+  RESTORE
 }
 
 enum ImportRowStatus {
@@ -186,6 +189,10 @@ model Product {
 
   listedAt DateTime?
   soldAt   DateTime?
+
+  // 非表示にした日時（間違えて登録した商品）。null なら表示中
+  // 値があれば、一覧・市場の集計・取込の対象から除く。だれが行ったかは deletedById
+  deletedAt DateTime?
 
   histories      ProductHistory[]
   priceHistories PriceHistory[]

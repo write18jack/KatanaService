@@ -28,7 +28,7 @@ describe("relistProduct", () => {
 
     expect(findUnique.mock.calls[0][0].where).toEqual({ id: "product-1", shopId: "shop-a" });
     expect(tx.product.updateMany).toHaveBeenCalledWith({
-      where: { id: "product-1", shopId: "shop-a", status: "SOLD", soldAt: SOLD_AT },
+      where: { id: "product-1", shopId: "shop-a", deletedAt: null, status: "SOLD", soldAt: SOLD_AT },
       data: { status: "ACTIVE", soldAt: null, updatedById: "user-a" },
     });
     expect(tx.productHistory.create).toHaveBeenCalledWith({
@@ -58,6 +58,15 @@ describe("relistProduct", () => {
     findUnique.mockResolvedValue(null);
 
     await expect(relistProduct("product-of-shop-b")).resolves.toEqual({ error: "商品が見つかりません。" });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("非表示の商品は変えない", async () => {
+    findUnique.mockResolvedValue({ status: "SOLD", soldAt: SOLD_AT, deletedAt: new Date() } as never);
+
+    await expect(relistProduct("product-1")).resolves.toEqual({
+      error: "非表示の商品は変更できません。先に「表示に戻す」を行ってください。",
+    });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
