@@ -384,7 +384,8 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // 取込による SOLD の判定の Step 3-5 で actions/products/relistProduct.test.ts・
 // lib/products/statusChange.test.ts を追加（77 → 79）
 // 商品の非表示の Step 3-2 で lib/testing/productReadPaths.test.ts を追加（79 → 80）
-const EXPECTED_UNIT_TEST_COUNT = 80;
+// 商品の非表示の Step 3-3 で actions/products/productVisibility.test.ts を追加（80 → 81）
+const EXPECTED_UNIT_TEST_COUNT = 81;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;

@@ -74,6 +74,7 @@ const PRODUCT: OwnProductDetail = {
   productCode: "A-001",
   title: "無銘 古備前",
   status: "ACTIVE",
+  deletedAt: null,
   price: 1400000,
   category: "刀",
   swordEra: "古刀",

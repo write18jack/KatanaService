@@ -24,16 +24,18 @@ const MARKET = ["lib/market-analytics/currentMetrics.ts", "lib/market-analytics/
 /** 自店の商品：非表示の商品を除く条件（deletedAt: null）を持つ */
 const OWN_VISIBLE_ONLY = ["lib/dashboard/dashboardData.ts", "lib/products/list.ts"];
 
-/** 自店の商品：非表示の商品の扱いが、まだ決まった形になっていない（docs/PLAN-product-hiding.md の Step 3-3・3-4 で直す） */
-const PENDING = [
-  "actions/product-import/confirm.ts",
-  "actions/products/markSold.ts",
-  "actions/products/relistProduct.ts",
-  "actions/products/updateProduct.ts",
-  "lib/product-import/preview.ts",
-  "lib/products/detail.ts",
-  "lib/products/edit.ts",
-];
+/** 自店の商品：非表示の商品も読む。読んだ後の扱いは、右の説明のとおり */
+const HANDLES_HIDDEN: Record<string, string> = {
+  "actions/product-import/confirm.ts": "buildImportPlan が非表示の商品を分け、行を SKIPPED にする",
+  "actions/products/createProduct.ts": "管理番号の重複が、非表示の商品によるものかを確かめる",
+  "actions/products/markSold.ts": "非表示の商品なら拒む",
+  "actions/products/productVisibility.ts": "非表示にする・表示に戻す",
+  "actions/products/relistProduct.ts": "非表示の商品なら拒む",
+  "actions/products/updateProduct.ts": "非表示の商品なら拒む",
+  "lib/product-import/preview.ts": "buildImportPlan が非表示の商品を分け、一覧で見せる",
+  "lib/products/detail.ts": "表示に戻せるように、非表示の日時と一緒に返す",
+  "lib/products/edit.ts": "非表示の日時も返し、編集のページが詳細へ移す",
+};
 
 function sourceFiles(dir: string): string[] {
   let entries: string[];
@@ -61,7 +63,7 @@ describe("商品の読み取り経路", () => {
   it("商品を読み取るコードは、非表示の商品の扱いを確かめた経路だけ", () => {
     const readers = SCAN_DIRS.flatMap(sourceFiles).filter((file) => countReads(code(file)) > 0);
 
-    expect(readers.sort()).toEqual([...MARKET, ...OWN_VISIBLE_ONLY, ...PENDING].sort());
+    expect(readers.sort()).toEqual([...MARKET, ...OWN_VISIBLE_ONLY, ...Object.keys(HANDLES_HIDDEN)].sort());
   });
 
   it.each(MARKET)("%s は、共通の条件で非表示の商品を除く", (file) => {

@@ -109,6 +109,7 @@ type ProductRow = {
   status: string;
   productCode?: string;
   soldAt?: Date | null;
+  deletedAt?: Date | null;
   updatedById?: string | null;
 };
 type HistoryRow = { productId: string; action: string; changedById: string; oldValue: unknown; newValue: unknown };
@@ -141,7 +142,7 @@ let holdReads = false;
 const heldReads: Array<() => void> = [];
 
 function seedProducts(rows: ProductRow[]) {
-  db.products = new Map(rows.map((row) => [row.id, { soldAt: null, updatedById: null, ...row }]));
+  db.products = new Map(rows.map((row) => [row.id, { soldAt: null, deletedAt: null, updatedById: null, ...row }]));
 }
 
 function installDb() {
@@ -274,6 +275,16 @@ describe("markProductAsSold", () => {
     const result = await markProductAsSold("product-1");
 
     expect(result.error).toBeDefined();
+    expect(mockedTransaction).not.toHaveBeenCalled();
+  });
+
+  it("非表示の商品はSOLDにできない", async () => {
+    signInAs(SESSION);
+    seedProducts([{ id: "product-1", shopId: "shop-1", status: "ACTIVE", deletedAt: new Date() }]);
+
+    await expect(markProductAsSold("product-1")).resolves.toEqual({
+      error: "非表示の商品は変更できません。先に「表示に戻す」を行ってください。",
+    });
     expect(mockedTransaction).not.toHaveBeenCalled();
   });
 
@@ -443,7 +454,7 @@ describe("markProductAsSold: 条件付き更新（F-05）", () => {
     await markProductAsSold(PRODUCT_A.id);
 
     expect(tx.product.updateMany).toHaveBeenCalledWith({
-      where: { id: PRODUCT_A.id, shopId: SHOP_A.id, status: "ACTIVE" },
+      where: { id: PRODUCT_A.id, shopId: SHOP_A.id, deletedAt: null, status: "ACTIVE" },
       data: { status: "SOLD", soldAt: expect.any(Date), updatedById: USER_A.id },
     });
   });
@@ -613,7 +624,7 @@ describe("markProductAsSold: DB由来の認可コンテキスト（F-01-C）", (
     expect(own).toEqual({ success: "商品を販売済みにしました。" });
     expect(tx.product.updateMany).toHaveBeenCalledTimes(1);
     expect(tx.product.updateMany.mock.calls[0][0]).toMatchObject({
-      where: { id: PRODUCT_B.id, shopId: SHOP_B.id, status: "ACTIVE" },
+      where: { id: PRODUCT_B.id, shopId: SHOP_B.id, deletedAt: null, status: "ACTIVE" },
       data: { status: "SOLD", updatedById: USER_A.id },
     });
     expect(tx.productHistory.create.mock.calls[0][0].data.changedById).toBe(USER_A.id);
@@ -640,7 +651,12 @@ describe("markProductAsSold: DB由来の認可コンテキスト（F-01-C）", (
     expect(former).toEqual(NOT_FOUND);
     expect(own.success).toBeDefined();
     expect(mockedUserFindUnique.mock.calls[0][0]).toMatchObject({ where: { id: USER_A.id } });
-    expect(tx.product.updateMany.mock.calls[0][0].where).toEqual({ id: PRODUCT_B.id, shopId: SHOP_B.id, status: "ACTIVE" });
+    expect(tx.product.updateMany.mock.calls[0][0].where).toEqual({
+      id: PRODUCT_B.id,
+      shopId: SHOP_B.id,
+      deletedAt: null,
+      status: "ACTIVE",
+    });
     expect(JSON.stringify(tx.product.updateMany.mock.calls)).not.toContain(SHOP_A.id);
   });
 

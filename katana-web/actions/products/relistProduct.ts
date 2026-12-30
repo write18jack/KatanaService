@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getAuthContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
 import { toRelistedHistory } from "@/lib/products/statusChange";
+import { HIDDEN_PRODUCT_ERROR } from "@/lib/products/visibility";
 
 export type RelistProductResult = { success: true; error?: undefined } | { error: string };
 
@@ -28,10 +29,13 @@ export async function relistProduct(productId: string): Promise<RelistProductRes
   // 他店舗の商品はDB取得の時点で除外する（存在しない商品と同じ扱いになる）
   const product = await prisma.product.findUnique({
     where: { id: productId, shopId },
-    select: { status: true, soldAt: true },
+    select: { status: true, soldAt: true, deletedAt: true },
   });
   if (!product) {
     return { error: "商品が見つかりません。" };
+  }
+  if (product.deletedAt) {
+    return { error: HIDDEN_PRODUCT_ERROR };
   }
   if (product.status !== "SOLD") {
     return { error: NOT_SOLD };
@@ -41,7 +45,7 @@ export async function relistProduct(productId: string): Promise<RelistProductRes
     await prisma.$transaction(async (tx) => {
       // 読んだときの soldAt も条件にして、履歴に残す前の販売日時が、実際に消した値と必ず同じになるようにする
       const { count } = await tx.product.updateMany({
-        where: { id: productId, shopId, status: "SOLD", soldAt: product.soldAt },
+        where: { id: productId, shopId, deletedAt: null, status: "SOLD", soldAt: product.soldAt },
         data: { status: "ACTIVE", soldAt: null, updatedById: userId },
       });
       if (count !== 1) {

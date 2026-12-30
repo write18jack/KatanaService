@@ -69,6 +69,7 @@ const PRODUCT: OwnProductForEdit = {
   productCode: "A-001",
   title: "無銘 古備前",
   status: "ACTIVE",
+  deletedAt: null,
   price: 1500000,
   bladeLength: "70.5",
   curvature: "0",
@@ -135,6 +136,12 @@ describe("商品の編集の画面（/dashboard/products/[productId]/edit）", (
 
   it("販売済みの商品なら、フォームを出さずに詳細画面へ移る", async () => {
     mockedGetProduct.mockResolvedValue({ ...PRODUCT, status: "SOLD" });
+
+    await expect(render()).rejects.toMatchObject({ href: "/dashboard/products/product-1", locale: "ja" });
+  });
+
+  it("非表示の商品なら、フォームを出さずに詳細画面へ移る", async () => {
+    mockedGetProduct.mockResolvedValue({ ...PRODUCT, deletedAt: new Date() });
 
     await expect(render()).rejects.toMatchObject({ href: "/dashboard/products/product-1", locale: "ja" });
   });

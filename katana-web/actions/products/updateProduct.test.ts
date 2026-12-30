@@ -115,6 +115,15 @@ describe("updateProduct", () => {
     expectNothingWritten();
   });
 
+  it("非表示の商品は編集できない", async () => {
+    mockedFindUnique.mockResolvedValue({ ...CURRENT, deletedAt: new Date() } as never);
+
+    await expect(updateProduct("product-1", OPENED_AT, { ...SAME, price: "1" })).resolves.toEqual({
+      error: "非表示の商品は変更できません。先に「表示に戻す」を行ってください。",
+    });
+    expectNothingWritten();
+  });
+
   it("販売済みの商品は編集できない", async () => {
     mockedFindUnique.mockResolvedValue({ ...CURRENT, status: "SOLD" } as never);
 
@@ -145,7 +154,7 @@ describe("updateProduct", () => {
     expect(mockedTransaction).toHaveBeenCalledTimes(1);
     const update = tx.product.updateMany.mock.calls[0][0];
     // 読んだ後の変更（販売済みになることを含む）も、条件で止める
-    expect(update.where).toEqual({ id: "product-1", shopId: "shop-a", status: "ACTIVE", updatedAt: UPDATED_AT });
+    expect(update.where).toEqual({ id: "product-1", shopId: "shop-a", deletedAt: null, status: "ACTIVE", updatedAt: UPDATED_AT });
     expect(update.data).toMatchObject({ title: "無銘", price: 1400000, bladeLength: 70.5, updatedById: "user-a" });
     expect(tx.priceHistory.create).toHaveBeenCalledWith({
       data: { productId: "product-1", oldPrice: 1500000, newPrice: 1400000 },

@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { shouldRecordPriceChange } from "@/lib/product-import/priceHistory";
 import { findMasterError } from "@/lib/products/masters";
 import { toProductSnapshot } from "@/lib/products/snapshot";
+import { HIDDEN_PRODUCT_ERROR } from "@/lib/products/visibility";
 
 export type UpdateProductResult = { productId: string; unchanged: boolean; error?: undefined } | { error: string };
 
@@ -49,6 +50,7 @@ export async function updateProduct(
     select: {
       id: true,
       status: true,
+      deletedAt: true,
       updatedAt: true,
       title: true,
       categoryId: true,
@@ -66,6 +68,9 @@ export async function updateProduct(
   });
   if (!product) {
     return { error: NOT_FOUND_ERROR };
+  }
+  if (product.deletedAt) {
+    return { error: HIDDEN_PRODUCT_ERROR };
   }
   if (product.status !== "ACTIVE") {
     return { error: SOLD_ERROR };
@@ -87,9 +92,9 @@ export async function updateProduct(
 
   try {
     await prisma.$transaction(async (tx) => {
-      // 読んだ後に変わっていたら（販売済みになった場合も含む）、条件に一致せず0件になる
+      // 読んだ後に変わっていたら（販売済み・非表示になった場合も含む）、条件に一致せず0件になる
       const { count } = await tx.product.updateMany({
-        where: { id: product.id, shopId, status: "ACTIVE", updatedAt: product.updatedAt },
+        where: { id: product.id, shopId, deletedAt: null, status: "ACTIVE", updatedAt: product.updatedAt },
         data: { ...data, updatedById: userId },
       });
       if (count !== 1) {
