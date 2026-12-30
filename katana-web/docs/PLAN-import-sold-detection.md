@@ -228,7 +228,7 @@
 - ブラウザの確認：T1・T2・T4〜T6 は OK、T3 は一部だけ OK。結果と件数は、手順書の7章。
 - **まだ確かめていないこと：** 「全在庫」で SOLD の商品が販売中に戻ること（ブラウザ）、確定の処理の最中に編集や登録が重なったときのロック（実際の DB）、5,000行の時間。
 
-### テストDB での確認（2026-12-30 に準備。DB ではまだ実行していない）
+### テストDB での確認（2026-12-30。V7 まで完了。統合テスト V8〜V11 はまだ実行していない）
 
 PR #16 のマージの前に行う。統合テスト `actions/product-import/confirm.integration.test.ts`（8件）で、次を確かめる。
 
@@ -267,6 +267,10 @@ PR #16 のマージの前に行う。統合テスト `actions/product-import/con
 - V2（2026-12-30）：コンテナを作成・起動し、起動後の照合も成功。
 - V3（2026-12-30）：**止まった。** `testdb:identity` が `DOCKER_IDENTITY_MISMATCH`（development container katana-db, development volume）。テストDB の道具は、開発用のコンテナ `katana-db` が存在しないこと（停止中でも不可）と、開発用のボリュームを使うコンテナがないことを条件にしている。今は、停止中の `katana-db` がある。テストDB 側の異常ではない。`testdb:verify` は実行していない。V5 の migration も同じ条件で止まる。
 - V3 のやり直し（2026-12-30、承認を得て実施）：停止中の `katana-db` のコンテナだけを `docker compose rm --force db` で削除した（安全装置は変えていない）。データのボリューム `katana-web_postgres_data` は、削除の前後で作成日時・ラベルとも同じ。その後、`testdb:identity` は成功、`testdb:verify` は状態 A（空）。コンテナ ID は `e5a6464567e0…`、postmaster の起動は `2026-12-30T07:20:37.659656Z`。
+- V4（2026-12-30）：migration のゲートだけを有効にした（`64673df`）。関連するテスト5ファイル・439件、型検査、ESLint が成功。
+- V5（2026-12-30）：`testdb:migrate -- --apply` を1回実行し、9件を適用。終了コード0、状態 C。
+- V6（2026-12-30）：ゲートを無効に戻した（`af6482d`。V4 の前と差分なし）。同じ5ファイル・439件と型検査が成功。
+- V7（2026-12-30）：`testdb:identity` が成功、`testdb:verify` は状態 C（9件適用、テーブルは空）。コンテナ ID・起動時刻・postmaster の起動時刻は V3 と同じ。
 - **開発用DB を次に使うときは、1回目だけ `docker compose up -d db` で起動する**（コンテナを作り直す。データはボリュームに残っている）。V12 が終わるまでは起動しない。
 
 準備で確かめたこと：型検査、ESLint、テストの分類の静的テスト、`npm run test:integration:check`（7ファイルを拾う）、`npm run testdb:migrate:check`。V4・V8 で使う以前の変更が、今のコードにもそのまま当てられること（`git apply --check`）。
