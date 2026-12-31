@@ -385,7 +385,8 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // lib/products/statusChange.test.ts を追加（77 → 79）
 // 商品の非表示の Step 3-2 で lib/testing/productReadPaths.test.ts を追加（79 → 80）
 // 商品の非表示の Step 3-3 で actions/products/productVisibility.test.ts を追加（80 → 81）
-const EXPECTED_UNIT_TEST_COUNT = 81;
+// 市場の商品検索の Step 3-1 で lib/market-products/listParams.test.ts を追加（81 → 82）
+const EXPECTED_UNIT_TEST_COUNT = 82;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;
