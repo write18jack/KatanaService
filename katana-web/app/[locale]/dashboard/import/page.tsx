@@ -12,6 +12,9 @@ export default async function ImportPage() {
         <p className="text-muted-foreground mt-1">
           在庫データをアップロードし、内容を確認してから取り込みます。
         </p>
+        <p className="text-muted-foreground mt-1 text-sm">
+          品名と価格などは、店舗名を伏せて、ほかの店舗にも表示されます。品名に店舗名を書かないでください。
+        </p>
       </div>
 
       <ImportUploadForm />

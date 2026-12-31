@@ -346,6 +346,7 @@
     "editTitle": "Edit product",
     "editDescription": "Your changes are recorded in the change history. Price changes are also recorded in the price history.",
     "productCodeLocked": "The product code cannot be changed.",
+    "titleHint": "The name, price and other details are shown to other shops without your shop name. Do not include your shop name here.",
     "save": "Save",
     "updated": "The product has been updated.",
     "unchanged": "There were no changes.",

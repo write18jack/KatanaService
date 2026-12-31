@@ -98,6 +98,8 @@ describe("商品の登録の画面（/dashboard/products/create）", () => {
     ]) {
       expect(html).toContain(`>${label}</label>`);
     }
+    // 品名は他店にも見えるので、店舗名を書かないように伝える
+    expect(html).toContain(ja.ProductForm.titleHint);
     expect(html.match(/role="combobox"/g)).toHaveLength(8);
     expect(createProduct).not.toHaveBeenCalled();
   });
@@ -108,6 +110,7 @@ describe("商品の登録の画面（/dashboard/products/create）", () => {
     const html = await renderHtml();
 
     expect(html).toContain(en.ProductForm.createTitle);
+    expect(html).toContain(en.ProductForm.titleHint);
     expect(html).toContain("Price (JPY)</label>");
     expect(html).toContain("Category (required)</label>");
   });

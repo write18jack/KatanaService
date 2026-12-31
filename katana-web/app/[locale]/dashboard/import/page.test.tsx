@@ -82,6 +82,7 @@ describe("CSV取り込み画面: DB由来の認可（F-01-D）", () => {
     const tree = await ImportPage();
 
     expect(containsElement(tree, ImportUploadForm)).toBe(true);
+    expect(JSON.stringify(tree)).toContain("品名に店舗名を書かないでください。");
     expect(mockedAuthContext).toHaveBeenCalledTimes(1);
     expect(auth).not.toHaveBeenCalled();
   });
