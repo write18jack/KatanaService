@@ -80,6 +80,10 @@ describe("buildMarketProductListHref", () => {
     expect(buildMarketProductListHref(DEFAULTS)).toBe("/dashboard/market");
   });
 
+  it("価格は入力欄の文字のままでも渡せる。空なら書かない", () => {
+    expect(buildMarketProductListHref({ ...DEFAULTS, minPrice: "", maxPrice: "abc" })).toBe("/dashboard/market?maxPrice=abc");
+  });
+
   it("作った URL を読み直すと、同じ条件になる（記号を含む検索と、0円の下限も）", () => {
     const query = new URLSearchParams(buildMarketProductListHref(FULL).split("?")[1]);
     expect(parseMarketProductListParams(Object.fromEntries(query), MASTERS)).toEqual({ params: FULL, invalidKeys: [] });

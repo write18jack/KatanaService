@@ -352,5 +352,34 @@
     "submitting": "保存中...",
     "cancel": "キャンセル",
     "created": "商品を登録しました。"
+  },
+
+  "MarketProducts": {
+    "title": "市場の商品",
+    "description": "参加店舗の商品を探します。どの店舗の商品かは表示しません。",
+    "invalidConditions": "一部の検索条件が無効だったため、適用されませんでした: {fields}",
+    "total": "{count, number}件",
+    "noMatch": "条件に合う商品はありません。",
+    "soldPriceNote": "SOLDの価格は最後の掲載価格です。実際の成約価格ではありません。",
+    "own": "自店",
+    "listedMonth": "掲載の年月",
+    "soldMonth": "販売の年月",
+    "backToList": "市場の商品へ戻る",
+    "openOwn": "自店の商品として開く",
+    "controls": {
+      "searchLabel": "品名で検索",
+      "minPrice": "価格の下限（円）",
+      "maxPrice": "価格の上限（円）",
+      "search": "検索",
+      "status": "状態",
+      "all": "すべて",
+      "sort": "並べ替え",
+      "reset": "条件をリセット",
+      "sorts": {
+        "listed_desc": "掲載の年月（新しい順）",
+        "price_asc": "価格（安い順）",
+        "price_desc": "価格（高い順）"
+      }
+    }
   }
 }

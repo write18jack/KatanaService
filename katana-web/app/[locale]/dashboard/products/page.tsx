@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { getMarketFilterMasters } from "@/lib/dashboard/marketFilterMasters";
 import type { RawSearchParams } from "@/lib/dashboard/marketFilters";
 import { getOwnProductList, hasHiddenProducts } from "@/lib/products/list";
-import { hasProductListFilter, parseProductListParams } from "@/lib/products/listParams";
+import { buildProductListHref, hasProductListFilter, parseProductListParams } from "@/lib/products/listParams";
 import { requireDashboardContext } from "../_lib/requireDashboardContext";
 import EmptyState from "./_components/EmptyState";
 import { ProductListControls } from "./_components/ProductListControls";
@@ -44,7 +44,11 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             {total === 0 ? t("noMatch") : t("total", { count: total })}
           </p>
           {total > 0 && <ProductTable products={products} />}
-          <ProductPagination params={params} page={page} totalPages={totalPages} />
+          <ProductPagination
+            buildHref={(target) => buildProductListHref({ ...params, page: target })}
+            page={page}
+            totalPages={totalPages}
+          />
         </>
       )}
     </main>

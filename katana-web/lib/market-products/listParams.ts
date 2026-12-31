@@ -34,6 +34,17 @@ export type MarketProductListParams = {
   page: number;
 };
 
+/** 何も指定していないときの条件 */
+export const DEFAULT_MARKET_PRODUCT_LIST_PARAMS: MarketProductListParams = {
+  filters: {},
+  q: "",
+  status: DEFAULT_MARKET_PRODUCT_STATUS,
+  minPrice: null,
+  maxPrice: null,
+  sort: DEFAULT_MARKET_PRODUCT_SORT,
+  page: 1,
+};
+
 export type MarketProductInvalidKey = MarketFilterKey | "minPrice" | "maxPrice";
 
 /**
@@ -86,8 +97,14 @@ export function parseMarketProductListParams(
   };
 }
 
+/** URL にする条件。価格は、入力欄の文字のままでも渡せる（検証は、URL を読むときにサーバー側で行う） */
+type MarketProductListQuery = Omit<MarketProductListParams, "minPrice" | "maxPrice"> & {
+  minPrice: number | string | null;
+  maxPrice: number | string | null;
+};
+
 /** 条件を一覧の URL にする（言語は付けない）。既定の値は URL に書かない */
-export function buildMarketProductListHref(params: MarketProductListParams): string {
+export function buildMarketProductListHref(params: MarketProductListQuery): string {
   const query = new URLSearchParams();
   for (const { key } of MARKET_FILTER_FIELDS) {
     const id = params.filters[key];
@@ -95,8 +112,8 @@ export function buildMarketProductListHref(params: MarketProductListParams): str
   }
   if (params.q) query.set("q", params.q);
   if (params.status !== DEFAULT_MARKET_PRODUCT_STATUS) query.set("status", params.status);
-  if (params.minPrice !== null) query.set("minPrice", String(params.minPrice));
-  if (params.maxPrice !== null) query.set("maxPrice", String(params.maxPrice));
+  if (params.minPrice !== null && params.minPrice !== "") query.set("minPrice", String(params.minPrice));
+  if (params.maxPrice !== null && params.maxPrice !== "") query.set("maxPrice", String(params.maxPrice));
   if (params.sort !== DEFAULT_MARKET_PRODUCT_SORT) query.set("sort", params.sort);
   if (params.page > 1) query.set("page", String(params.page));
   const qs = query.toString();

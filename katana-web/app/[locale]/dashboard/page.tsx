@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Package, Upload } from "lucide-react";
+import { Package, Search, Upload } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
@@ -7,6 +7,7 @@ import { getDashboardMarketSummary, getOwnShopProductCounts } from "@/lib/dashbo
 import { formatCount, formatYen } from "@/lib/dashboard/format";
 import { getMarketFilterMasters } from "@/lib/dashboard/marketFilterMasters";
 import { resolveMarketFilters, type RawSearchParams } from "@/lib/dashboard/marketFilters";
+import { buildMarketProductListHref, DEFAULT_MARKET_PRODUCT_LIST_PARAMS } from "@/lib/market-products/listParams";
 import { getRolling30DaysPeriod } from "@/lib/dashboard/period";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,13 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           )}
 
           <MarketFilterBar masters={masters} filters={filters} />
+
+          <Button asChild variant="outline">
+            <Link href={buildMarketProductListHref({ ...DEFAULT_MARKET_PRODUCT_LIST_PARAMS, filters })}>
+              <Search className="mr-2 h-4 w-4" />
+              この条件の商品を見る
+            </Link>
+          </Button>
         </div>
       </section>
 
