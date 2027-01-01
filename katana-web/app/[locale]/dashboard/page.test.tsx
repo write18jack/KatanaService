@@ -59,7 +59,7 @@ vi.mock("@/lib/dashboard/marketFilterMasters", () => ({
 
 import type { UserRole } from "@prisma/client";
 import { auth, signOut } from "@/auth";
-import { redirect } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import { getAuthContext } from "@/lib/auth/context";
 import { getDashboardMarketSummary, getOwnShopProductCounts } from "@/lib/dashboard/dashboardData";
 import { getMarketFilterMasters } from "@/lib/dashboard/marketFilterMasters";
@@ -154,6 +154,15 @@ beforeEach(() => {
     medianPrice: 900000,
     soldCount: 8,
   });
+});
+
+it("「この条件の商品を見る」は、有効な市場条件だけを市場の商品の検索へ引き継ぐ", async () => {
+  signInAs(SESSION_A);
+
+  const tree = await renderPage({ categoryId: "category-katana", gradeId: "unknown" });
+
+  const hrefs = findAll(tree, Link).map((link) => link.props.href);
+  expect(hrefs).toContain("/dashboard/market?categoryId=category-katana");
 });
 
 describe("Dashboard: 自店データの店舗分離", () => {

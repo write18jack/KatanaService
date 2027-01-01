@@ -88,7 +88,15 @@ export function ProductForm({ masters, product }: ProductFormProps) {
       unit,
       inputMode,
       readOnlyHint,
-    }: { required?: boolean; unit?: string; inputMode?: "numeric" | "decimal"; readOnlyHint?: string } = {},
+      hint = readOnlyHint,
+    }: {
+      required?: boolean;
+      unit?: string;
+      inputMode?: "numeric" | "decimal";
+      /** 渡すと、変えられない欄にして、理由を出す */
+      readOnlyHint?: string;
+      hint?: string;
+    } = {},
   ) => {
     const label = unit ? t("labelWithUnit", { label: tField(name), unit }) : tField(name);
     return (
@@ -107,7 +115,7 @@ export function ProductForm({ masters, product }: ProductFormProps) {
                 inputMode={inputMode}
               />
             </FormControl>
-            {readOnlyHint && <FormDescription>{readOnlyHint}</FormDescription>}
+            {hint && <FormDescription>{hint}</FormDescription>}
             <FormMessage />
           </FormItem>
         )}
@@ -119,7 +127,7 @@ export function ProductForm({ masters, product }: ProductFormProps) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2">
         {textField("productCode", product ? { readOnlyHint: t("productCodeLocked") } : { required: true })}
-        {textField("title", { required: true })}
+        {textField("title", { required: true, hint: t("titleHint") })}
         {textField("price", { unit: t("yen"), inputMode: "numeric" })}
         {MASTER_FIELDS.map(({ key, label, required }) => (
           <FormField

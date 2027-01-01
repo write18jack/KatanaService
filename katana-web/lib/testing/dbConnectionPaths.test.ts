@@ -342,6 +342,7 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
   "lib/market-analytics/currentMetrics.integration.test.ts",
   "lib/market-analytics/priceTrend.integration.test.ts",
   "lib/market-analytics/soldMetrics.integration.test.ts",
+  "lib/market-products/marketProducts.integration.test.ts",
 ];
 // Step 3-12B-5A で lib/testing/migrationChecksum.test.ts を追加（33 → 34）
 // Step 3-12B-5B で lib/testing/schemaDiff.test.ts を追加（34 → 35）
@@ -385,7 +386,10 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // lib/products/statusChange.test.ts を追加（77 → 79）
 // 商品の非表示の Step 3-2 で lib/testing/productReadPaths.test.ts を追加（79 → 80）
 // 商品の非表示の Step 3-3 で actions/products/productVisibility.test.ts を追加（80 → 81）
-const EXPECTED_UNIT_TEST_COUNT = 81;
+// 市場の商品検索の Step 3-1 で lib/market-products/listParams.test.ts を追加（81 → 82）
+// 市場の商品検索の Step 3-2 で lib/market-products/list.test.ts・detail.test.ts を追加（82 → 84）
+// 市場の商品検索の Step 3-3・3-4 で app/[locale]/dashboard/market の page.test.tsx・[productId]/page.test.tsx を追加（84 → 86）
+const EXPECTED_UNIT_TEST_COUNT = 86;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;
@@ -923,7 +927,7 @@ describe("テストからの本物のPrisma・テストの分類（リポジト�
     expect(violations).toEqual([]);
   });
 
-  it("規則4：通常テストの件数が期待どおりで、統合テストは既知の7ファイルと一致する", () => {
+  it("規則4：通常テストの件数が期待どおりで、統合テストは既知の8ファイルと一致する", () => {
     const audit = auditTestClassification(repoHost, testFiles, KNOWN_DB_INTEGRATION_TEST_FILES);
     expect(audit.unitTests).toHaveLength(EXPECTED_UNIT_TEST_COUNT);
     expect([...audit.integrationTests].sort()).toEqual([...KNOWN_DB_INTEGRATION_TEST_FILES].sort());

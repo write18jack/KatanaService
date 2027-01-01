@@ -19,7 +19,15 @@ const READ_PATTERNS = [
 ];
 
 /** 市場の集計：読み取りの数だけ、非表示の商品を除く共通の条件を使う */
-const MARKET = ["lib/market-analytics/currentMetrics.ts", "lib/market-analytics/priceTrend.ts", "lib/market-analytics/soldMetrics.ts"];
+const MARKET = [
+  "lib/market-analytics/currentMetrics.ts",
+  "lib/market-analytics/priceTrend.ts",
+  "lib/market-analytics/soldMetrics.ts",
+  "lib/market-products/list.ts",
+];
+
+/** 市場の商品の詳細：非表示の商品と、無効な店舗の商品を除く条件を持つ */
+const MARKET_DETAIL = ["lib/market-products/detail.ts"];
 
 /** 自店の商品：非表示の商品を除く条件（deletedAt: null）を持つ */
 const OWN_VISIBLE_ONLY = ["lib/dashboard/dashboardData.ts", "lib/products/list.ts"];
@@ -63,7 +71,7 @@ describe("商品の読み取り経路", () => {
   it("商品を読み取るコードは、非表示の商品の扱いを確かめた経路だけ", () => {
     const readers = SCAN_DIRS.flatMap(sourceFiles).filter((file) => countReads(code(file)) > 0);
 
-    expect(readers.sort()).toEqual([...MARKET, ...OWN_VISIBLE_ONLY, ...Object.keys(HANDLES_HIDDEN)].sort());
+    expect(readers.sort()).toEqual([...MARKET, ...MARKET_DETAIL, ...OWN_VISIBLE_ONLY, ...Object.keys(HANDLES_HIDDEN)].sort());
   });
 
   it.each(MARKET)("%s は、共通の条件で非表示の商品を除く", (file) => {
@@ -72,6 +80,10 @@ describe("商品の読み取り経路", () => {
 
     expect(readers.length).toBeGreaterThan(0);
     for (const source of readers) expect(source).toMatch(/\bmarketFilter(Where|Sql)\(filters\)/);
+  });
+
+  it.each(MARKET_DETAIL)("%s は、非表示の商品と無効な店舗の商品を除く条件を持つ", (file) => {
+    expect(code(file)).toContain("deletedAt: null, shop: { isActive: true }");
   });
 
   it.each(OWN_VISIBLE_ONLY)("%s は、非表示の商品を除く条件を持つ", (file) => {

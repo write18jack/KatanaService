@@ -38,3 +38,11 @@ export function formatJstDateTime(value: Date | null | undefined): string | null
 
   return `${jst.getUTCFullYear()}/${pad(jst.getUTCMonth() + 1)}/${pad(jst.getUTCDate())} ${pad(jst.getUTCHours())}:${pad(jst.getUTCMinutes())}`;
 }
+
+/**
+ * 日時を日本時間の年月 "YYYY/MM" へ整形する。
+ * ほかの店舗の商品には、正確な日時を出さない（docs/PLAN-market-product-search.md の D2）。
+ */
+export function formatJstMonth(value: Date | null | undefined): string | null {
+  return formatJstDateTime(value)?.slice(0, 7) ?? null;
+}

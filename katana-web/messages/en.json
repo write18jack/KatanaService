@@ -346,11 +346,41 @@
     "editTitle": "Edit product",
     "editDescription": "Your changes are recorded in the change history. Price changes are also recorded in the price history.",
     "productCodeLocked": "The product code cannot be changed.",
+    "titleHint": "The name, price and other details are shown to other shops without your shop name. Do not include your shop name here.",
     "save": "Save",
     "updated": "The product has been updated.",
     "unchanged": "There were no changes.",
     "submitting": "Saving...",
     "cancel": "Cancel",
     "created": "The product has been added."
+  },
+
+  "MarketProducts": {
+    "title": "Market products",
+    "description": "Search products from participating shops. Shops are not identified.",
+    "invalidConditions": "Some conditions were invalid and were not applied: {fields}",
+    "total": "{count, plural, one {# product} other {# products}}",
+    "noMatch": "No products match these conditions.",
+    "soldPriceNote": "Prices of sold products are the last listed prices, not the actual sale prices.",
+    "own": "Your shop",
+    "listedMonth": "Listed month",
+    "soldMonth": "Sold month",
+    "backToList": "Back to market products",
+    "openOwn": "Open in your products",
+    "controls": {
+      "searchLabel": "Search by name",
+      "minPrice": "Minimum price (JPY)",
+      "maxPrice": "Maximum price (JPY)",
+      "search": "Search",
+      "status": "Status",
+      "all": "All",
+      "sort": "Sort by",
+      "reset": "Reset filters",
+      "sorts": {
+        "listed_desc": "Listed month (newest)",
+        "price_asc": "Price (low to high)",
+        "price_desc": "Price (high to low)"
+      }
+    }
   }
 }
