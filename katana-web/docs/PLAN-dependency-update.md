@@ -9,8 +9,8 @@
 |---|---|
 | Phase 1：調査 | **実施済み**（2027-01-01。結果は1章。リポジトリの `package.json` とインストール済みのものは変えていない） |
 | Phase 2：方針の決定 | **決定済み**（2027-01-01。D1〜D6 はすべて案 A） |
-| Phase 3：実装 | **進行中**（Step 3-1 は実施済み。3-2 は検査が成功し、build の警告1件の扱いが未決定） |
-| Phase 4：検証 | 未着手 |
+| Phase 3：実装 | **PR 1 は実施済み**（Step 3-1〜3-3）。PR 2 は未着手 |
+| Phase 4：検証 | **PR 1 は進行中**（1 の検査は成功。2 のブラウザの確認は未実行。手順書は `docs/DEPENDENCY-UPDATE-BROWSER-CHECK.md`） |
 
 1章には、確かめた事実だけを書く。更新した後の動きは、まだ何も確かめていない。
 
@@ -122,7 +122,9 @@
 - `next`・`eslint-config-next` 16.5.3、`next-auth` beta.32、`zod` 4.6.7、`recharts` 3.11.3 に更新し、使っていない4つを消した。`prisma` の3つは 7.2.0 のまま。`npm audit --omit=dev` は 25件から15件（critical 0）。
 - `npm test` 86ファイル・2,839件、型検査、`npm run build` が成功。コードの修正は要らなかった。型検査は build と同時に動かすと、build が `.next` の中を作り直すので失敗する。単独で行う。
 - ESLint の指摘は、エラーが `ListingTable.tsx`（使っていない試作）の2件だけで、更新の前からある。
-- **build に新しい警告が1件出る：** `lib/prisma.ts` の `readFileSync(path.resolve(process.cwd(), fileName))` のために、プロジェクトの356ファイル（ソースや文書）が、サーバーに置くファイルとして数えられる。`.env` は含まれない。動きには影響しない。`/* turbopackIgnore: true */` を書き足すと0件になることを試したが、この行の書き方は `lib/testing/integrationEnv.test.ts` が固定しているので、取り消した。直すなら、テストの期待する文字列も同じ commit で変える（確かめる内容は弱めない）。
+- **build の新しい警告1件を直した：** `lib/prisma.ts` が `.env`・`.env.test` を読む行のために、プロジェクトの356ファイル（ソースや文書。`.env` は含まれない）が、サーバーに置くファイルとして数えられていた。`/* turbopackIgnore: true */` を書き足し、警告はなくなり、数えられるファイルは0件になった。この行の書き方を固定している `lib/testing/integrationEnv.test.ts` の文字列も、同じ commit で合わせた（確かめる内容は弱めていない）。直した後に、`npm test`（86ファイル・2,839件）・build・型検査をやり直して、すべて成功した。
+
+**Step 3-3 の記録（2027-01-01）：** `README.md` の版を「Next.js 16」に直し、手順書 `docs/DEPENDENCY-UPDATE-BROWSER-CHECK.md` を書いた。
 
 ### PR 2：Prisma とテストの道具（別のブランチ。PR 1 のマージの後）
 
