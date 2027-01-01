@@ -9,12 +9,13 @@ import { assertAppDatabaseTarget, assertIntegrationRuntime } from "./db/testData
 /**
  * 作業ディレクトリの env ファイル（`.env`・`.env.test`）を dotenv.parse で読む（process.env は変えない）。
  * ファイルがなければ undefined。あるのに読めない・解析できない場合は、検証できないので拒否する。
+ * turbopackIgnore は、build がこの読み込みのためにプロジェクト全体をサーバーのファイルとして数えるのを防ぐ（動きは変わらない）。
  * 値は返すだけで表示しない。エラーにはファイル名とエラーコードだけを含める。
  */
 function readEnvFileInCwd(fileName: ".env" | ".env.test"): Record<string, string> | undefined {
   let source: string;
   try {
-    source = readFileSync(path.resolve(process.cwd(), fileName), "utf8");
+    source = readFileSync(path.resolve(/* turbopackIgnore: true */ process.cwd(), fileName), "utf8");
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === "ENOENT") return undefined;
