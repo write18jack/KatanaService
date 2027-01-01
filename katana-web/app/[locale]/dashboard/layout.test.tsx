@@ -99,6 +99,10 @@ describe("ダッシュボードのヘッダー", () => {
     expect(html).toContain("logout");
   });
 
+  it("左上のサービス名は、ダッシュボードへのリンクにする", () => {
+    expect(renderHeader(false)).toContain('<a href="/dashboard">Katana Dashboard</a>');
+  });
+
   it.each([true, false])("isAdmin が %s でも、アカウントへのリンクを表示する（ログインしているすべてのユーザー）", (isAdmin) => {
     const html = renderHeader(isAdmin);
 
