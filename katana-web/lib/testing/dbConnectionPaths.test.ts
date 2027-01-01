@@ -342,6 +342,7 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
   "lib/market-analytics/currentMetrics.integration.test.ts",
   "lib/market-analytics/priceTrend.integration.test.ts",
   "lib/market-analytics/soldMetrics.integration.test.ts",
+  "lib/market-products/marketProducts.integration.test.ts",
 ];
 // Step 3-12B-5A で lib/testing/migrationChecksum.test.ts を追加（33 → 34）
 // Step 3-12B-5B で lib/testing/schemaDiff.test.ts を追加（34 → 35）
@@ -926,7 +927,7 @@ describe("テストからの本物のPrisma・テストの分類（リポジト�
     expect(violations).toEqual([]);
   });
 
-  it("規則4：通常テストの件数が期待どおりで、統合テストは既知の7ファイルと一致する", () => {
+  it("規則4：通常テストの件数が期待どおりで、統合テストは既知の8ファイルと一致する", () => {
     const audit = auditTestClassification(repoHost, testFiles, KNOWN_DB_INTEGRATION_TEST_FILES);
     expect(audit.unitTests).toHaveLength(EXPECTED_UNIT_TEST_COUNT);
     expect([...audit.integrationTests].sort()).toEqual([...KNOWN_DB_INTEGRATION_TEST_FILES].sort());
