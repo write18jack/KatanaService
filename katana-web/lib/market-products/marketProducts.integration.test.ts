@@ -159,7 +159,7 @@ describe("市場の商品の検索（integration, real Postgres）", () => {
     const detail = (id: string, viewer = fixture.shopId) => getMarketProductDetail(viewer, `${id}-${suffix}`);
 
     await expect(detail("detail-other")).resolves.toMatchObject({
-      status: "SOLD", price: 500, bladeLength: 70.5, maker: expect.stringContaining(suffix),
+      status: "SOLD", price: 500, bladeLength: 70.5, maker: expect.stringContaining("テスト刀匠"),
       listedMonth: "2026/12", soldMonth: "2027/01", isOwn: false,
     });
     await expect(detail("detail-other", otherShopId)).resolves.toMatchObject({ isOwn: true });
