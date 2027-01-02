@@ -6,7 +6,7 @@
  *                                                SCHEMA_DIFF_LIVE_DISABLED で止まる
  *
  * 手順と検証の内容は lib/testing/testDbSchemaDiffRunner.ts・lib/testing/schemaDiff.ts。このファイルは、実際の入出力をつなぐだけ。
- * ゲートは固定の SCHEMA_DIFF_DISABLED（環境変数・引数では変えられない）。有効にするのは、承認を得た後続の工程で、このファイルを変えたときだけ。
+ * ゲートは固定の値（今は一時的に有効。環境変数・引数では変えられない）。有効にするのは、承認を得た後続の工程で、このファイルを変えたときだけ。
  * ゲートの有効化と実行（--live）は、別々に承認を得る。
  * 経緯：9-5 で一時的に有効にし、9-6 の --live（1回）は、macOS が付け加える __CF_USER_TEXT_ENCODING を設定ファイルのガードが
  * ENV_NOT_ALLOWED で拒否して止まった（cli-failed）。9-6A で無効に戻し、9-6C でガードを直した（darwin でこの名前と値の形式だけを許す）。
@@ -28,7 +28,6 @@ import { IntegrationRunnerError, readEnvFile } from "../lib/testing/integrationE
 import {
   createSchemaDiffInterruptController,
   createSchemaDiffSpawnCapture,
-  SCHEMA_DIFF_DISABLED,
   SCHEMA_DIFF_INTERRUPT_DEADLINE_MS,
   SchemaDiffError,
 } from "../lib/testing/schemaDiff.ts";
@@ -82,8 +81,8 @@ runTestDbSchemaDiff({
   pathExists: existsSync,
   readBinary: (absolutePath) => readFileSync(absolutePath),
   loadExpectation: () => loadCatalogAuditExpectation(ROOT),
-  // schemaDiff の実DB・Docker・Prisma CLI への到達の許可は無効（固定。Step 3-12B-5E-9A-9-8A で最終的に戻した）。--live でも、Docker の読み取り・DBへの接続・CLI の起動の前に止まる
-  access: SCHEMA_DIFF_DISABLED,
+  // schemaDiff の実DB・Docker・Prisma CLI への到達の許可は、Prisma の更新の検証（docs/PLAN-prisma-update.md）のために一時的に有効（固定。--live の1回の後、無効の固定値に戻す）
+  access: { mode: "enabled-ro-schema-diff" },
   readDockerIdentity: (input) => readTestDbDockerIdentity({ ...input, run: runDockerCommand }),
   inspectDatabase: (input) => createTestDatabaseInspector({ root: ROOT, connect: connectTestDatabase })(input),
   runAudit: (input) => runCatalogDefinitionAudit({ ...input, connect: connectTestDatabase }),
