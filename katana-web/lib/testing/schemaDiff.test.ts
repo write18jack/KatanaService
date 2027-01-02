@@ -811,7 +811,7 @@ describe("静的な確認（ソース）", () => {
     expect(code("scripts/testdb-migrate.mts")).toMatch(/^ {2}liveDatabase: LIVE_DATABASE_DISABLED,$/m);
     expect(code("scripts/testdb-checksums.mts")).toMatch(/^ {2}checksumDatabase: CHECKSUM_DATABASE_DISABLED,$/m);
     expect(code("scripts/testdb-catalog.mts")).toMatch(/^ {2}catalogDatabase: CATALOG_AUDIT_DATABASE_DISABLED,$/m);
-    expect(code("scripts/testdb-ro-role.mts")).toMatch(/^ {2}createGate: \{ mode: "enabled-create" \},$/m); // 一時的に有効（固定のリテラル。作成の1回の後に戻す）
+    expect(code("scripts/testdb-ro-role.mts")).toMatch(/^ {2}createGate: RO_ROLE_CREATE_DISABLED,$/m);
     expect(code("scripts/testdb-ro-role.mts")).toMatch(/^ {2}grantSyncGate: RO_ROLE_GRANT_SYNC_DISABLED,$/m);
   });
 

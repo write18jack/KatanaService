@@ -889,17 +889,15 @@ describe("スクリプトの配線と、ほかの経路への影響（静的な�
   const script = code("scripts/testdb-ro-role.mts");
 
   // Step 3-12B-5E-5 で作成用のゲートを一時的に有効にし、5E-6 の初回作成の後、5E-8 で固定の無効値に戻した（この期待値も戻した）
-  it("スクリプトのゲートは2行だけ：作成用は一時的に固定の有効値、補完用は固定の無効値（引数・環境変数から決めない）", () => {
+  it("スクリプトのゲートは、固定の無効値の2行だけ（引数・環境変数から決めない）", () => {
     const gateLines = script.split("\n").filter((l) => /Gate\s*:/.test(l));
-    expect(gateLines).toEqual(['  createGate: { mode: "enabled-create" },', "  grantSyncGate: RO_ROLE_GRANT_SYNC_DISABLED,"]);
-    // 有効の値は、作成用のゲートの1行にだけ現れる
-    expect(script.match(/enabled-create/g)).toHaveLength(1);
-    expect(script).not.toMatch(/enabled-grant-sync|enabled-read-only|mode: "enabled"/);
-    expect(script.match(/mode:/g)).toHaveLength(1);
+    expect(gateLines).toEqual(["  createGate: RO_ROLE_CREATE_DISABLED,", "  grantSyncGate: RO_ROLE_GRANT_SYNC_DISABLED,"]);
+    // 有効の値は、どこにも現れない（コメントを含む）。ゲートの値をその場で組み立てない
+    expect(script).not.toMatch(/enabled-create|enabled-grant-sync|enabled-read-only|mode: "enabled"/);
+    expect(script).not.toMatch(/mode:/);
     // 2つの無効値は、ライブラリの固定値を import して渡す（コメント以外では、import とゲートの行の2か所ずつだけ）
     const codeLines = script.split("\n").filter((l) => !/^\s*(\*|\/\/)/.test(l));
-    expect(codeLines.filter((l) => l.includes("RO_ROLE_CREATE_DISABLED"))).toHaveLength(0);
-    for (const name of ["RO_ROLE_GRANT_SYNC_DISABLED"]) {
+    for (const name of ["RO_ROLE_CREATE_DISABLED", "RO_ROLE_GRANT_SYNC_DISABLED"]) {
       expect(script).toMatch(new RegExp(`^ {2}${name},$`, "m"));
       expect(codeLines.filter((l) => l.includes(name)), name).toHaveLength(2);
     }
