@@ -19,6 +19,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useHydrated } from "@/lib/useHydrated";
 
 const EMPTY_VALUES: ChangePasswordInput = { currentPassword: "", newPassword: "", confirmPassword: "" };
 
@@ -28,6 +29,7 @@ export function ChangePasswordForm() {
   // 変えた後は、ログアウトして今の言語のログイン画面へ移る（Server Action の側で移る）
   const locale = useLocale();
   const [isPending, startTransition] = useTransition();
+  const isHydrated = useHydrated();
 
   const form = useForm<ChangePasswordInput>({
     resolver: zodResolver(changePasswordSchema),
@@ -50,7 +52,7 @@ export function ChangePasswordForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
+      <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
         <FormField
           control={form.control}
           name="currentPassword"
@@ -92,7 +94,7 @@ export function ChangePasswordForm() {
           )}
         />
         <div>
-          <Button type="submit" disabled={isPending}>
+          <Button type="submit" disabled={!isHydrated || isPending}>
             {isPending ? t("submitting") : t("submit")}
           </Button>
         </div>
