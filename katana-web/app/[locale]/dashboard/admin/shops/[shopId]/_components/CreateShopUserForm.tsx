@@ -20,6 +20,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useHydrated } from "@/lib/useHydrated";
 
 const EMPTY_VALUES: CreateShopUserInput = { name: "", email: "", password: "" };
 
@@ -32,6 +33,7 @@ export function CreateShopUserForm({ shopId }: CreateShopUserFormProps) {
   const t = useTranslations("AdminShopDetail.create");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const isHydrated = useHydrated();
 
   const form = useForm<CreateShopUserInput>({
     resolver: zodResolver(createShopUserSchema),
@@ -54,7 +56,7 @@ export function CreateShopUserForm({ shopId }: CreateShopUserFormProps) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-3">
+      <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-3">
         <FormField
           control={form.control}
           name="name"
@@ -96,7 +98,7 @@ export function CreateShopUserForm({ shopId }: CreateShopUserFormProps) {
           )}
         />
         <div className="sm:col-span-3">
-          <Button type="submit" disabled={isPending}>
+          <Button type="submit" disabled={!isHydrated || isPending}>
             {isPending ? t("submitting") : t("submit")}
           </Button>
         </div>

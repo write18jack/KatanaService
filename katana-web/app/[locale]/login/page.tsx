@@ -29,6 +29,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { LoginForm, loginSchema } from "@/types/login-form";
 import { credentialsLogin } from "@/actions/auth/login";
 import { FormError } from "@/components/form-error";
+import { useHydrated } from "@/lib/useHydrated";
 import { Suspense, useState, useTransition } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -39,6 +40,7 @@ const Page: NextPage = () => {
   const locale = useLocale();
   const [error, setError] = useState<string | undefined>("");
   const [isPending, startTransition] = useTransition();
+  const isHydrated = useHydrated();
 
   const form = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -76,7 +78,7 @@ const Page: NextPage = () => {
       {/* ログインフォームを中央上部に配置 (mt-24〜32程度で調整) */}
       <div className="mt-32 w-full max-w-md px-4">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form method="post" onSubmit={form.handleSubmit(onSubmit)}>
             <Card className="shadow-xl">
               <CardHeader>
                 <CardTitle className="text-center text-2xl font-bold">
@@ -137,7 +139,7 @@ const Page: NextPage = () => {
                 </div>
               )}
               <CardFooter className="flex flex-col gap-4">
-                <Button className="h-11 w-full text-lg" disabled={isPending}>
+                <Button className="h-11 w-full text-lg" disabled={!isHydrated || isPending}>
                   {isPending ? t("authenticating") : t("submit")}
                 </Button>
               </CardFooter>

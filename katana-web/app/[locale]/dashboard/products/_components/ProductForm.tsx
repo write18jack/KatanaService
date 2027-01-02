@@ -125,7 +125,7 @@ export function ProductForm({ masters, product }: ProductFormProps) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2">
+      <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2">
         {textField("productCode", product ? { readOnlyHint: t("productCodeLocked") } : { required: true })}
         {textField("title", { required: true, hint: t("titleHint") })}
         {textField("price", { unit: t("yen"), inputMode: "numeric" })}

@@ -75,6 +75,16 @@ beforeEach(() => {
 });
 
 describe("アカウントの画面（/dashboard/account）", () => {
+  // JavaScript の準備が終わる前に送信されても、パスワードが URL に付かないこと（docs/PLAN-form-url-leak.md）
+  it("サーバーが送る HTML では、フォームは POST で、送信のボタンは押せない", async () => {
+    mockedAuthContext.mockResolvedValue({ ok: true, context: { userId: "user-a1", shopId: "shop-a", role: "STORE" } });
+
+    const html = await renderPage();
+
+    expect(html.match(/<form[^>]*>/g)).toEqual([expect.stringContaining('method="post"')]);
+    expect(html.match(/<button[^>]*type="submit"[^>]*>/g)).toEqual([expect.stringContaining('disabled=""')]);
+  });
+
   it.each(["STORE", "ADMIN"] as const)(
     "%s のユーザーには、パスワードの変更のフォームと、変えるとすべての端末でログアウトする注意を表示する",
     async (role) => {

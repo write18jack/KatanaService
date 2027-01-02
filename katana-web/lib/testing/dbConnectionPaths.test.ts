@@ -390,7 +390,9 @@ const KNOWN_DB_INTEGRATION_TEST_FILES = [
 // 市場の商品検索の Step 3-2 で lib/market-products/list.test.ts・detail.test.ts を追加（82 → 84）
 // 市場の商品検索の Step 3-3・3-4 で app/[locale]/dashboard/market の page.test.tsx・[productId]/page.test.tsx を追加（84 → 86）
 // 使っていないファイルの整理で actions/auth/register.test.ts を削除（86 → 85）
-const EXPECTED_UNIT_TEST_COUNT = 85;
+// フォームの入力内容が URL に付く問題の修正で lib/testing/formSubmission.test.ts・app/[locale]/login/page.test.tsx・
+// app/[locale]/dashboard/admin/shops/[shopId]/_components/CreateShopUserForm.test.tsx を追加（85 → 88）
+const EXPECTED_UNIT_TEST_COUNT = 88;
 const INTEGRATION_TEST_GLOB = "**/*.integration.test.{ts,tsx}";
 const TEST_FILE = /\.test\.tsx?$/;
 const INTEGRATION_TEST_FILE = /\.integration\.test\.tsx?$/;
