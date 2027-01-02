@@ -206,16 +206,31 @@ describe("子プロセスの環境変数（URL は入れず、SHA-256 だけ）"
 describe("CLI・engine の SHA-256（読むだけで、実行しない）", () => {
   const readReal = (p: string) => readFileSync(path.join(REPO_ROOT, path.relative(ROOT, p)));
 
-  it("固定の値は、インストール済みの Prisma 7.2.0 の CLI のエントリと engine の実体と一致する", () => {
+  it("固定の値は、インストール済みの Prisma 7.10.1 の CLI のエントリ・本体と engine の実体と一致する", () => {
     expect(SCHEMA_DIFF_BINARY_SHA256.cli.file).toBe(PRISMA_CLI_ENTRY);
+    expect(SCHEMA_DIFF_BINARY_SHA256.cliMain.file).toBe(path.join("node_modules", "prisma", "build", "cli.js"));
     expect(SCHEMA_DIFF_BINARY_SHA256.engine.file).toBe(SCHEMA_ENGINE_BINARY);
+    expect(Object.keys(SCHEMA_DIFF_BINARY_SHA256)).toEqual(["cli", "cliMain", "engine"]);
     expect(() => assertSchemaDiffBinaries({ root: ROOT, platform: "darwin", arch: "arm64", readBinary: readReal })).not.toThrow();
-    expect(JSON.parse(readFileSync(path.join(REPO_ROOT, "node_modules/prisma/package.json"), "utf8")).version).toBe("7.2.0");
+    expect(JSON.parse(readFileSync(path.join(REPO_ROOT, "node_modules/prisma/package.json"), "utf8")).version).toBe("7.10.1");
+  });
+
+  it("エントリが読み込むのは、照合する本体（cli.js）と、補完用の completion.js（引数が complete のときだけ）だけ", () => {
+    const entry = readFileSync(path.join(REPO_ROOT, PRISMA_CLI_ENTRY), "utf8");
+    expect([...entry.matchAll(/require\("([^"]+)"\)/g)].map((m) => m[1])).toEqual(["./completion.js", "./cli.js"]);
+    expect(entry).toContain('process.argv[2]==="complete"?require("./completion.js"):require("./cli.js")');
+  });
+
+  it("Prisma の3つのパッケージは、package.json で照合する版に固定する（^ などの範囲にしない）", () => {
+    const manifest = JSON.parse(readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
+    expect([manifest.devDependencies.prisma, manifest.dependencies["@prisma/client"], manifest.dependencies["@prisma/adapter-pg"]]).toEqual(["7.10.1", "7.10.1", "7.10.1"]);
   });
 
   it("1バイトでも違えば・読めなければ・darwin-arm64 以外なら、起動しない", () => {
     const tampered = (p: string) => (p.endsWith("index.js") ? Buffer.from("tampered") : readReal(p));
     expect(() => assertSchemaDiffBinaries({ root: ROOT, platform: "darwin", arch: "arm64", readBinary: tampered })).toThrow(/BINARY_HASH_MISMATCH.*index\.js/);
+    const mainTampered = (p: string) => (p.endsWith("cli.js") ? Buffer.concat([readReal(p), Buffer.from([0])]) : readReal(p));
+    expect(() => assertSchemaDiffBinaries({ root: ROOT, platform: "darwin", arch: "arm64", readBinary: mainTampered })).toThrow(/BINARY_HASH_MISMATCH.*cli\.js/);
     const engineTampered = (p: string) => (p.endsWith("schema-engine-darwin-arm64") ? Buffer.concat([readReal(p), Buffer.from([0])]) : readReal(p));
     expect(() => assertSchemaDiffBinaries({ root: ROOT, platform: "darwin", arch: "arm64", readBinary: engineTampered })).toThrow(/BINARY_HASH_MISMATCH.*schema-engine/);
     const missing = () => {

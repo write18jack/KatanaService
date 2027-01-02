@@ -5,6 +5,7 @@ import { SCHEMA_DIFF_RO_URL_SHA256_ENV, schemaDiffUrlSha256 } from "../db/prisma
 import { IntegrationDatabaseCheckError } from "./integrationDatabaseCheck";
 import {
   SCHEMA_DIFF_DISABLED,
+  SCHEMA_DIFF_BINARY_SHA256,
   SCHEMA_DIFF_SCOPE_NOTE,
   SchemaDiffError,
   type SchemaDiffErrorCode,
@@ -383,10 +384,11 @@ describe("誤接続の拒否（katana_test_ro 以外の認証情報・接続先�
   });
 
   it("必要なファイルがない・CLI か engine の SHA-256 が違う・darwin-arm64 以外なら止まる", async () => {
-    for (const missing of ["prisma.schemadiff.config.ts", "node_modules/@prisma/engines/schema-engine-darwin-arm64", "node_modules/prisma/build/index.js", "prisma/schema.prisma"]) {
+    for (const missing of ["prisma.schemadiff.config.ts", "node_modules/@prisma/engines/schema-engine-darwin-arm64", "node_modules/prisma/build/index.js", "node_modules/prisma/build/cli.js", "prisma/schema.prisma"]) {
       await expectStopsBeforeLive(fake({ missingPaths: [missing] }), "REQUIRED_FILE_MISSING");
     }
     await expectStopsBeforeLive(fake({ readBinary: (p) => (p.endsWith("index.js") ? Buffer.from("x") : readBinary(p)) }), "BINARY_HASH_MISMATCH");
+    await expectStopsBeforeLive(fake({ readBinary: (p) => (p.endsWith("cli.js") ? Buffer.from("x") : readBinary(p)) }), "BINARY_HASH_MISMATCH");
     await expectStopsBeforeLive(fake({ platform: "linux" }), "PLATFORM_NOT_SUPPORTED");
   });
 
@@ -408,8 +410,8 @@ describe("実行の手順（D1 → F1 → FP1 → A1 → R1 → D2 → CLI → D
     const outcome = await runTestDbSchemaDiff(f.deps);
     expect(outcome).toMatchObject({ mode: "live", verdict: "no-diff", exitCode: 0, cli: { outcome: "no-diff" } });
     expect(withoutHash(f.calls)).toEqual([...BEFORE, "CLI", ...AFTER]);
-    // SHA-256 は事前の検証と、起動の直前の2回（CLI・engine の2ファイルずつ）
-    expect(f.calls.filter((c) => c === "hash")).toHaveLength(4);
+    // SHA-256 は事前の検証と、起動の直前の2回（CLI のエントリ・CLI の本体・engine の3ファイルずつ）
+    expect(f.calls.filter((c) => c === "hash")).toHaveLength(6);
     expect(f.calls.lastIndexOf("hash")).toBeLessThan(f.calls.indexOf("CLI"));
     expect(f.calls.indexOf("D2")).toBeLessThan(f.calls.lastIndexOf("hash"));
     const [command, args, options] = f.spawn.mock.calls[0];
@@ -489,7 +491,8 @@ describe("実行の手順（D1 → F1 → FP1 → A1 → R1 → D2 → CLI → D
     const f = fake({
       readBinary: (p) => {
         reads += 1;
-        return reads > 2 && p.endsWith("schema-engine-darwin-arm64") ? Buffer.from("swapped") : readBinary(p);
+        // 1回目の照合（全ファイル）の後だけ、差し替わったことにする
+        return reads > Object.keys(SCHEMA_DIFF_BINARY_SHA256).length && p.endsWith("schema-engine-darwin-arm64") ? Buffer.from("swapped") : readBinary(p);
       },
     });
     await expectError(f, "BINARY_HASH_MISMATCH");

@@ -20,8 +20,8 @@ import { pinSearchPath, readServerIdentity } from "./testDbState.ts";
  * このモジュールは DB ドライバを読み込まない。呼び出し元は checksum 専用の lib/testing/testDbChecksums.ts（scripts/testdb-checksums.mts）だけで、
  * 実DBへの接続は、その固定のゲート（checksumDatabase。スクリプトの値は固定の CHECKSUM_DATABASE_DISABLED で、今は無効）が有効なときだけ行う。
  *
- * Prisma の checksum の仕様（インストール済みの prisma 7.2.0、engines 0c8ef2ce45c83248ab3df073180d5eda9e8be7a3 で確認）:
- * - CLI（node_modules/prisma/build/index.js）は、prisma/migrations の直下のディレクトリ（Dirent.isDirectory()。シンボリックリンクは対象外）
+ * Prisma の checksum の仕様（インストール済みの prisma 7.10.1、engines d1b3f377ca835d73fd50954a5e22128b9ebdd6b8 で確認）:
+ * - CLI（node_modules/prisma/build/cli.js。index.js から読み込まれる）は、prisma/migrations の直下のディレクトリ（Dirent.isDirectory()。シンボリックリンクは対象外）
  *   ごとに `migration.sql` を `readFile(..., { encoding: "utf-8" })` で読み、その文字列をそのまま schema engine に渡す。
  * - schema engine（schema-engine/connectors/schema-connector/src/checksum.rs）は、その文字列の UTF-8 のバイト列の SHA-256 を、
  *   各バイト2桁・小文字・ゼロ埋めの16進（64文字）で記録する（render_checksum。改行の正規化はしない）。

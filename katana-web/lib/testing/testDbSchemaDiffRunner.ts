@@ -269,7 +269,7 @@ export async function runTestDbSchemaDiff(deps: TestDbSchemaDiffDeps): Promise<T
   const appCheck: CheckInput = { databaseUrl: appUrl, developmentDatabaseUrl };
   const roCheck: CheckInput = { databaseUrl: readOnly.databaseUrl, developmentDatabaseUrl };
 
-  const requiredPaths = [SCHEMA_DIFF_BINARY_SHA256.cli.file, SCHEMA_DIFF_BINARY_SHA256.engine.file, SCHEMA_DIFF_CONFIG_FILE, SCHEMA_DIFF_SCHEMA_FILE, path.join("prisma", "migrations")];
+  const requiredPaths = [...Object.values(SCHEMA_DIFF_BINARY_SHA256).map(({ file }) => file), SCHEMA_DIFF_CONFIG_FILE, SCHEMA_DIFF_SCHEMA_FILE, path.join("prisma", "migrations")];
   for (const relative of requiredPaths) {
     if (!deps.pathExists(path.join(root, relative))) throw new SchemaDiffError("REQUIRED_FILE_MISSING", `${relative} was not found. ${BEFORE_NOTE}`);
   }
@@ -306,7 +306,7 @@ export async function runTestDbSchemaDiff(deps: TestDbSchemaDiffDeps): Promise<T
       [
         "[schemaDiff] dry run (--live was not given): Docker was not read, no database connection was made and the Prisma CLI was not started.",
         `test database: ${where}; application role ${appTarget.user} and read-only role ${readOnlyTarget.user} verified (passwords hidden)`,
-        `pinned SHA-256 verified: ${SCHEMA_DIFF_BINARY_SHA256.cli.file}, ${SCHEMA_DIFF_BINARY_SHA256.engine.file}`,
+        `pinned SHA-256 verified: ${Object.values(SCHEMA_DIFF_BINARY_SHA256).map(({ file }) => file).join(", ")}`,
         `planned command: node ${shown.join(" ")}  (cwd: katana-web; new process group; timeout ${options.timeoutMs} ms)`,
         `child environment: ${Object.keys(childEnv).sort().join(", ")} (values not shown; the URL itself is not included)`,
         `checks: D1/F1/FP1/A1/R1/D2 before, and D3/F2/FP2/R2 after the Prisma CLI regardless of its result (${tables.length} tables expected for ${readOnlyTarget.user}).`,
