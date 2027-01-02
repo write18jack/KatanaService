@@ -11,10 +11,10 @@
 |---|---|
 | Phase 1：調査 | **実施済み**（2027-01-02。結果は1章。リポジトリの `package.json` とインストール済みのものは変えていない） |
 | Phase 2：方針の決定 | **決定済み**（2027-01-02。D1〜D4 すべて案 A） |
-| Phase 3：実装 | 未着手 |
+| Phase 3：実装 | **実施済み**（2027-01-02。結果は3章） |
 | Phase 4：検証 | 未着手 |
 
-1章は、公開されているソース・リリースノート・配布物を**読んだだけ**の結果。新しい版は、まだ一度も動かしていない。
+1章は、公開されているソース・リリースノート・配布物を**読んだだけ**の結果。
 
 ## 0. 目的と範囲
 
@@ -65,7 +65,7 @@ Prisma の3つのパッケージ（`prisma`・`@prisma/client`・`@prisma/adapte
 | engine のファイルの名前 | 変わらない（`schema-engine-darwin-arm64`） |
 | 接続したときの SQL | 変わらない。スキーマの有無と版を読み、スキーマがないときだけ `CREATE SCHEMA` を送る |
 | 差分を調べるときの DB の操作 | 読み取りだけ。索引を読む SQL に、条件の列が1つ増えた |
-| 比べる範囲 | 条件付きの索引（partial index）を、読むようになった。ただし `partialIndexes` を有効にしていなければ、比べる対象からは除かれる。このスキーマでは有効にしていない |
+| 比べる範囲 | 条件付きの索引（partial index）を、読むようになった。このスキーマでは `partialIndexes` を有効にしていないので、DB に余分にあっても差分として出ない。列が同じなら、スキーマの普通の索引と一致と扱われる。条件付きの索引が0件であることは、カタログの監査で別に確かめているので、見落としにはならない |
 | shadow DB が本体と同じときに拒む確認（7.10.1） | `--from-migrations`・`--to-migrations` のときだけ。この道具は使わない |
 
 照合に使う値（macOS・arm64）：
@@ -81,7 +81,7 @@ engine の commit は `d1b3f377ca835d73fd50954a5e22128b9ebdd6b8`（今は `0c8ef
 ### 1-5. ほかのテストDB の道具
 
 - `lib/testing/testDbMigrate.ts` は `migrate deploy` を使う。引数は変わらない。1-3 の変化はここにも当てはまるが、テストDB は失敗したら作り直すので、影響は小さい。
-- `lib/testing/migrationChecksum.ts` の、migration の checksum の計算の前提は、実装のときに新しいソースで確かめ直す。
+- `lib/testing/migrationChecksum.ts` の、migration の checksum の計算の前提は、新しいソースでも同じだった（engine の `checksum.rs` は変更なし。CLI の読み込み方も同じ）。
 
 ## 2. Phase 2：決めること
 
@@ -114,6 +114,14 @@ engine の commit は `d1b3f377ca835d73fd50954a5e22128b9ebdd6b8`（今は `0c8ef
 | 3-1 | パッケージを更新し、型を作り直す | `npm install`（engine の取得を含む）、`npx prisma generate` |
 | 3-2 | `schemaDiff.ts` と静的テストを、1-4 のとおりに直す。照合するファイルを増やし、説明と「比べる範囲」の文を改める。実際に入ったファイルの値が、上の表と一致することを確かめる | — |
 | 3-3 | `migrationChecksum.ts` の前提を確かめ直し、`docs/TESTING.md` に 1-3 の注意を書く | — |
+
+### 結果（2027-01-02）
+
+- 3つとも 7.10.1 に固定し、`vitest` を 4.1.12 にして、使わない3つのパッケージを外した。`prisma generate` は成功した。`npm audit --omit=dev` は high 4件で、調査のとおり。
+- lock ファイルで変わったのは、Prisma と vitest の依存先だけ（`vite` 8.3.2→8.4.6、`dotenv` 17.2.3→17.4.2 などを含む）。`next`・`react`・`pg` は変わっていない。
+- 実際に入った CLI の2ファイルと engine の SHA-256 は、1-4 の表と一致した。
+- 照合の対象に `cli.js` を加えた。テストには、`index.js` が `cli.js`（と補完用の `completion.js`）だけを読み込むことと、`package.json` で版を固定していることの確認を加えた。
+- `vitest` の起動時に、将来の `vite` の版で設定ファイルの書き方を変える必要があるという警告が出るようになった。今の動きには影響しない。
 
 ## 4. Phase 4：検証の案
 
