@@ -10,7 +10,7 @@
 | Phase 1：調査 | **実施済み**（2027-01-02。結果は1章） |
 | Phase 2：方針の決定 | **決定済み**（2027-01-02。D1〜D3 はすべて案 A） |
 | Phase 3：実装 | **実施済み**（2027-01-02。Step 3-1〜3-3） |
-| Phase 4：検証 | 未着手（手順書は `docs/FORM-URL-LEAK-BROWSER-CHECK.md`） |
+| Phase 4：検証 | **実施済み**（2027-01-02。`npm test` 88ファイル・2,852件、build、型検査、ESLint が成功。ブラウザの結果は `docs/FORM-URL-LEAK-BROWSER-CHECK.md` の7章） |
 
 ## 0. 目的と範囲
 
