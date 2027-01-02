@@ -32,7 +32,6 @@ import { readTestDbDockerIdentity, runDockerCommand } from "../lib/testing/testD
 import { createTestDatabaseInspector } from "../lib/testing/testDbMigrate.ts";
 import {
   ReadOnlyRoleError,
-  RO_ROLE_CREATE_DISABLED,
   RO_ROLE_GRANT_SYNC_DISABLED,
   runPreChangeAclCheck,
   runReadOnlyRoleCheck,
@@ -94,8 +93,8 @@ runTestDbReadOnlyRole({
   pathExists: existsSync,
   readFile: (absolutePath) => readFileSync(absolutePath, "utf8"),
   loadExpectation: () => loadCatalogAuditExpectation(ROOT),
-  // 読み取り専用ロールの作成・補完の許可は無効（固定。作成用は Step 3-12B-5E-8 で戻した）。--apply でも、Docker の読み取り・DBへの接続の前に止まる
-  createGate: RO_ROLE_CREATE_DISABLED,
+  // 作成の許可は、Prisma の更新の検証（docs/PLAN-prisma-update.md）のために一時的に有効（固定。--create --apply の1回の後、RO_ROLE_CREATE_DISABLED に戻す）。補完の許可は無効（固定）
+  createGate: { mode: "enabled-create" },
   grantSyncGate: RO_ROLE_GRANT_SYNC_DISABLED,
   readDockerIdentity: (input) => readTestDbDockerIdentity({ ...input, run: runDockerCommand }),
   inspectDatabase: (input) => createTestDatabaseInspector({ root: ROOT, connect: connectTestDatabase })(input),
