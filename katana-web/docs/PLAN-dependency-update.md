@@ -9,8 +9,8 @@
 |---|---|
 | Phase 1：調査 | **実施済み**（2027-01-01。結果は1章。リポジトリの `package.json` とインストール済みのものは変えていない） |
 | Phase 2：方針の決定 | **決定済み**（2027-01-01。D1〜D6 はすべて案 A） |
-| Phase 3：実装 | **PR 1 は実施済み**（Step 3-1〜3-3）。PR 2 は未着手 |
-| Phase 4：検証 | **PR 1 は実施済み**（2027-01-02。結果は `docs/DEPENDENCY-UPDATE-BROWSER-CHECK.md` の7章）。PR 2 は未着手 |
+| Phase 3：実装 | **PR 1 は実施済み**（Step 3-1〜3-3）。**PR 2 も実施済み**（2027-01-02。`docs/PLAN-prisma-update.md`） |
+| Phase 4：検証 | **PR 1 は実施済み**（2027-01-02。結果は `docs/DEPENDENCY-UPDATE-BROWSER-CHECK.md` の7章）。**PR 2 も実施済み**（2027-01-02。`docs/PLAN-prisma-update.md` の4章） |
 
 1章には、確かめた事実だけを書く。更新した後の動きは、まだ何も確かめていない。
 
