@@ -181,7 +181,7 @@ PostgreSQL
 
 |分類|技術|
 |------|------|
-|Frontend|Next.js 15|
+|Frontend|Next.js 16|
 |Language|TypeScript|
 |UI|Tailwind CSS|
 |Authentication|NextAuth|

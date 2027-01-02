@@ -311,7 +311,7 @@ describe("ワーカー側（lib/prisma.ts）の接続前の検証（R14-1）", (
 
     it("env ファイルの読み込みは作業ディレクトリの .env・.env.test だけで、値を表示しない", () => {
       expect(source).toContain('function readEnvFileInCwd(fileName: ".env" | ".env.test")');
-      expect(source).toContain("readFileSync(path.resolve(process.cwd(), fileName)");
+      expect(source).toContain("readFileSync(path.resolve(/* turbopackIgnore: true */ process.cwd(), fileName), \"utf8\")");
       expect(source).not.toMatch(/console\.|process\.stdout|process\.stderr/);
       expect(source).not.toMatch(/\$\{[^}]*(DATABASE_URL|PASSWORD|source|env\[)/);
     });
