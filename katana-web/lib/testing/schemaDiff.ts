@@ -29,7 +29,8 @@ import { inheritAllowedEnv, isInheritedEnvKey } from "./integrationEnv.ts";
  * CLI は設定ファイルの datasource.url を schema engine の起動引数 `--datasource <JSON>` に渡す。katana_test_ro のパスワードを含む
  * URL は engine のプロセス引数に出て、同じユーザー・root からは ps などで読める。CLI のプロセスのメモリにも入る。
  *
- * 9-0 の静的調査（prisma-engines 0c8ef2ce45c83248ab3df073180d5eda9e8be7a3）で確認した、diff の経路の DB への操作:
+ * 静的調査（9-0。2027-01-02 に Prisma 7.10.1・prisma-engines d1b3f377ca835d73fd50954a5e22128b9ebdd6b8 でやり直した。
+ * docs/PLAN-prisma-update.md の 1-4）で確認した、diff の経路の DB への操作:
  * - 接続ごとに最初の1回、`SELECT EXISTS(pg_namespace …), version(), current_setting('server_version_num')`。スキーマ（URL に
  *   `?schema=` がなければ public）がなければ `CREATE SCHEMA` を実行する。状態 C では public があるので実行されない見込みで、
  *   実行されても katana_test_ro には CREATE がないので失敗する（ガードは `?schema=` を含む URL を拒否する）。
@@ -53,19 +54,23 @@ export const SCHEMA_DIFF_MAX_OUTPUT = 8_000;
 export const SCHEMA_DIFF_MAX_CAPTURE = 64 * 1024;
 const HIDDEN = "(hidden)";
 
+/** Prisma CLI の本体（エントリの index.js が、同じディレクトリから読み込む） */
+export const SCHEMA_DIFF_CLI_MAIN = path.join(path.dirname(SCHEMA_DIFF_CLI_ENTRY), "cli.js");
 /** schema engine の実体（@prisma/engines。CLI は環境変数の上書きがなければ getEnginesPath() の下のこのファイルを使う） */
 export const SCHEMA_ENGINE_BINARY = path.join("node_modules", "@prisma", "engines", "schema-engine-darwin-arm64");
 /** engine の実体があるプラットフォーム（これ以外では、照合する SHA-256 がないので起動しない） */
 export const SCHEMA_DIFF_PLATFORM = Object.freeze({ platform: "darwin", arch: "arm64" });
 
 /**
- * 起動の前に照合するファイルの SHA-256（Prisma 7.2.0。@prisma/engines-version 7.2.0-4.0c8ef2ce45c83248ab3df073180d5eda9e8be7a3）。
- * Prisma を更新したら、9-0 と同じ静的な調査をやり直してから、承認を得て値を変える。照合するのはこの2つだけで、
- * CLI が読み込むほかのファイル（@prisma/config・c12・jiti など）と node の実行ファイルは照合しない。
+ * 起動の前に照合するファイルの SHA-256（Prisma 7.10.1。@prisma/engines-version 8.1.0-1.d1b3f377ca835d73fd50954a5e22128b9ebdd6b8）。
+ * 7.10.1 の CLI のエントリ（index.js）は、本体（cli.js）を読み込むだけの小さいファイルなので、本体も照合する。
+ * Prisma を更新したら、9-0 と同じ静的な調査をやり直してから、承認を得て値を変える。照合するのはこの3つだけで、
+ * CLI が読み込むほかのファイル（@prisma/config・@prisma/engines の JavaScript・c12・jiti など）と node の実行ファイルは照合しない。
  */
-export const SCHEMA_DIFF_BINARY_SHA256: Readonly<Record<"cli" | "engine", { readonly file: string; readonly sha256: string }>> = Object.freeze({
-  cli: Object.freeze({ file: SCHEMA_DIFF_CLI_ENTRY, sha256: "90b17be676409448cfa9fd869bb43766c0eb6df402d355e75f5892fe7157c036" }),
-  engine: Object.freeze({ file: SCHEMA_ENGINE_BINARY, sha256: "ecee33a560d22f13d561e383b53f4aa9f0c79fb21115693f98d730c9af5516d0" }),
+export const SCHEMA_DIFF_BINARY_SHA256: Readonly<Record<"cli" | "cliMain" | "engine", { readonly file: string; readonly sha256: string }>> = Object.freeze({
+  cli: Object.freeze({ file: SCHEMA_DIFF_CLI_ENTRY, sha256: "763611d694b08952ced7c5abb3b9d61906fed0a8997d9214ac918a43928e0fc8" }),
+  cliMain: Object.freeze({ file: SCHEMA_DIFF_CLI_MAIN, sha256: "4ab8a95f0072dfa7c3db869a5ff8f775499f22c346a4556991c0ae28eb1220fd" }),
+  engine: Object.freeze({ file: SCHEMA_ENGINE_BINARY, sha256: "6032ea1bdbd6dc3d453c36a22838d1d3b3554053083bf7695c104e9993637ba1" }),
 });
 
 /**
@@ -254,7 +259,7 @@ export function sha256OfBytes(bytes: Uint8Array): string {
 }
 
 /**
- * CLI のエントリと schema engine の実体の SHA-256 を、固定の値と照合する（違えば起動しない）。
+ * CLI のエントリ・本体と schema engine の実体の SHA-256 を、固定の値と照合する（違えば起動しない）。
  * プラットフォームが darwin-arm64 でなければ、照合する値がないので止める。読むだけで、実行はしない。
  * 照合の後、起動までの間にファイルが差し替えられることは防げない（TOCTOU。runner は起動の直前にもう一度照合する）。
  */
@@ -599,14 +604,15 @@ export function createSchemaDiffSpawnCapture(
 // ---- 比較の範囲（報告に必ず添える） ----
 
 /**
- * 終了コード 0 の意味と、比較の範囲（9-0 の静的調査。prisma-engines 0c8ef2ce の sql-schema-describer・sql_schema_differ）。
+ * 終了コード 0 の意味と、比較の範囲（静的調査。prisma-engines d1b3f377 の sql-schema-describer・sql_schema_differ）。
  * 「差分なし」は、PostgreSQL のすべての定義が一致したことを意味しない。
  */
 export const SCHEMA_DIFF_SCOPE_NOTE: readonly string[] = Object.freeze([
   "exit code 0 means: no difference within what Prisma compares (not that every PostgreSQL definition matches).",
   "excluded by Prisma: the _prisma_migrations table (MIGRATIONS_TABLE_NAME) and PostGIS tables.",
   "compared: tables; column types (with native type arguments), nullability/arity, defaults (with exceptions), autoincrement; primary keys; foreign keys (columns, referenced table, ON DELETE/UPDATE, names); indexes (columns, order, sort, length, unique, algorithm, opclass, names); extensions (name, version, schema).",
-  "not compared: column order, collation, identity/generated details, CHECK/EXCLUDE expressions, partial index predicates (partial indexes are not read), INCLUDE columns, NULLS NOT DISTINCT, unique constraint vs unique index, NOT VALID, MATCH type, owners and ACLs.",
+  "not compared: column order, collation, identity/generated details, CHECK/EXCLUDE expressions, partial index predicates, INCLUDE columns, NULLS NOT DISTINCT, unique constraint vs unique index, NOT VALID, MATCH type, owners and ACLs.",
+  "partial indexes (the partialIndexes preview feature is off): an extra one in the database is not reported, and one on the same columns can match an ordinary index of the schema; the catalog audit requires that there are none.",
   "defaults: DateTime value defaults and some JSON defaults are treated as equal; Timestamp without precision equals Timestamp(6).",
   "unconfirmed: whether DEFERRABLE/DEFERRED, comments and enum values are compared by Prisma.",
   "complemented elsewhere: enum values and order, CHECK/EXCLUDE/constraint triggers = 0, partial/expression indexes = 0, row security, owners and ACLs (catalog audit, FP1/FP2, A1); column order/collation/identity/generated, deferrable/validated and index definitions are only compared before/after (FP1/FP2), not against expected values.",

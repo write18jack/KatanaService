@@ -187,7 +187,7 @@ runner は URL を子プロセスの環境変数に入れず、URL の SHA-256 �
 
 ### 手順と判定
 
-1. 事前の検証（ファイルの読み取り、CLI・engine の SHA-256）
+1. 事前の検証（ファイルの読み取り、CLI・engine の SHA-256。CLI は、エントリの `index.js` と本体の `cli.js` の両方）
 2. **事前の検査：** D1（Docker の識別）→ F1（状態 C・本人確認）→ FP1（カタログの監査と fingerprint）→ A1（ACL）→ R1（`katana_test_ro` 本人の権限）→ D2（D1 と一致）
 3. CLI・engine の SHA-256 の再照合 → Prisma CLI の起動（shell なし・新しいプロセスグループ・タイムアウト120秒）
 4. **事後の検査：** CLI の成否にかかわらず、D3・F2・FP2（FP1 と一致）・R2 をすべて試す
@@ -216,7 +216,7 @@ runner は URL を子プロセスの環境変数に入れず、URL の SHA-256 �
 ### Prisma の比較の範囲
 
 - **比較する：** テーブル、列の型（ネイティブ型の引数を含む）、NULL 可否、既定値（例外あり）、autoincrement、主キー、外部キー、インデックス、拡張機能。
-- **比較しない：** `_prisma_migrations` と PostGIS のテーブル、列の順序、collation、identity・generated の詳細、CHECK・EXCLUDE の式、部分インデックスの条件、INCLUDE 列、NULLS NOT DISTINCT、一意制約と一意インデックスの違い、NOT VALID、MATCH の種類、所有者と ACL。
+- **比較しない：** `_prisma_migrations` と PostGIS のテーブル、列の順序、collation、identity・generated の詳細、CHECK・EXCLUDE の式、部分インデックス（余分にあっても差分にならず、列が同じなら普通のインデックスと一致と扱われ得る）、INCLUDE 列、NULLS NOT DISTINCT、一意制約と一意インデックスの違い、NOT VALID、MATCH の種類、所有者と ACL。
 - **比較するか未確認：** DEFERRABLE・DEFERRED、コメント、enum の値。
 - 比較しない項目の一部（enum の値と順序、CHECK・EXCLUDE・制約トリガー・部分インデックス・式インデックスが0件であること、行セキュリティ、所有者と ACL）は、カタログの監査・FP1/FP2・A1 で補っています。列の順序・collation・identity・generated・DEFERRABLE・インデックスの定義は、FP1/FP2 の前後の比較だけで、期待値とは照合していません。
 
@@ -288,6 +288,12 @@ runner は URL を子プロセスの環境変数に入れず、URL の SHA-256 �
 - プロセスの異常終了（SIGKILL など）で teardown が動かず、DB の状態が不明
 - コンテナが再起動した（`INTEGRATION_TEARDOWN_SERVER_CHANGED`、`testdb:identity` の StartedAt・RestartCount の変化。tmpfs のため、データとロールは消えている）
 - migration が途中で失敗した（`testdb:migrate` が止まった。一部だけ適用された可能性がある）
+
+**Prisma 7.4 以降の、migration の適用のしかた（2027-01-02、7.10.1 への更新で変わった）：** `migration.sql` は、1文ずつ PostgreSQL に送られます。7.2.0 までは、全体が1つのトランザクションとして扱われ、途中で失敗するとすべて取り消されました。**今は、途中で失敗すると、それより前の文の変更が DB に残ります**（`migration.sql` に自分で `BEGIN`・`COMMIT` を書かない場合）。
+
+- テストDB では、失敗したら、下の D の手順で作り直します。
+- 開発用DB・本番の DB では、作り直しで済ませられません。本番での適用の手順（適用の前のバックアップと、失敗したときの戻し方）は、本番の環境の計画で決めます（`docs/PLAN-prisma-update.md` の D3）。
+- 適用済みの `migration.sql` は書き換えません（checksum が合わなくなります）。
 
 ### B. 復旧を始める前の確認
 
