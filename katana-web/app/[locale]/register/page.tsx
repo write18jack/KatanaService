@@ -11,7 +11,7 @@ import {
 
 /**
  * 自己登録は受け付けていない（docs/PLAN-authorization-fixes.md の案 C-1）。
- * URL を直接開いた人に案内だけを表示する。登録の処理（registerUser）もサーバー側で止めている。
+ * URL を直接開いた人に案内だけを表示する。登録の処理（Server Action）は削除したので、直接呼ぶこともできない。
  */
 export default function RegisterPage() {
   return (
